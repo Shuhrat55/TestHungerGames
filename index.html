@@ -3,508 +3,1181 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Hunger Games: ShuMi Edition</title>
+    <title>Голодные игры · Викторина</title>
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
     <style>
-        /* --- APPLE STYLE & HG ATMOSPHERE VARIABLES --- */
-        :root {
-            --bg-dark: #000000;
-            --glass-bg: rgba(28, 28, 30, 0.65);
-            --glass-border: rgba(255, 255, 255, 0.08);
-            --accent-gold: #D4AF37;
-            --accent-fire: #FF4500;
-            --text-primary: #FFFFFF;
-            --text-secondary: rgba(255, 255, 255, 0.6);
-            --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-            --ease-apple: cubic-bezier(0.25, 0.1, 0.25, 1.0);
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
+        
         body {
-            background: var(--bg-dark);
-            color: var(--text-primary);
-            font-family: var(--font-stack);
-            height: 100vh;
-            overflow: hidden;
+            background: #f8f9fa;
+            color: #212529;
+            line-height: 1.6;
+            padding: 16px;
+            min-height: 100vh;
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
         }
-
-        /* --- ANIMATED FIRE BACKGROUND (CSS ONLY) --- */
-        .fire-bg {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            z-index: -1;
-            background: radial-gradient(circle at 50% 100%, #2a1000 0%, #000 70%);
-            overflow: hidden;
-        }
-        .fire-bg::after {
-            content: '';
-            position: absolute;
-            bottom: -50%; left: -50%; width: 200%; height: 200%;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.4'/%3E%3C/svg%3E");
-            animation: fireMove 10s infinite linear;
-            mix-blend-mode: overlay;
-            opacity: 0.3;
-        }
-        @keyframes fireMove { from { transform: translateY(0); } to { transform: translateY(-50%); } }
-
-        /* --- GLASS CONTAINER --- */
-        .app-container {
+        
+        .container {
             width: 100%;
-            max-width: 900px;
-            height: 90vh;
-            background: var(--glass-bg);
-            backdrop-filter: blur(40px) saturate(180%);
-            -webkit-backdrop-filter: blur(40px) saturate(180%);
-            border-radius: 24px;
-            border: 1px solid var(--glass-border);
-            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* --- SCREENS SYSTEM --- */
-        .screen {
-            position: absolute;
-            inset: 0;
-            padding: 40px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.6s var(--ease-apple), transform 0.6s var(--ease-apple);
-            transform: scale(0.98);
-        }
-        .screen.active { opacity: 1; pointer-events: all; transform: scale(1); }
-
-        /* --- TYPOGRAPHY & ELEMENTS --- */
-        h1 { font-size: 3rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; text-align: center; }
-        h2 { font-size: 1.8rem; font-weight: 600; margin-bottom: 30px; text-align: center; }
-        p { color: var(--text-secondary); font-size: 1.1rem; line-height: 1.5; text-align: center; max-width: 600px; }
-        
-        .logo-shumi {
-            font-size: 1.2rem;
-            font-weight: 600;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: var(--text-secondary);
-            margin-bottom: 40px;
-            opacity: 0;
-            animation: fadeInLogo 2s ease forwards;
-        }
-
-        .mockingjay-svg {
-            width: 120px;
-            height: 120px;
-            fill: var(--accent-gold);
-            filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.4));
-            margin-bottom: 30px;
-        }
-
-        /* --- BUTTONS (APPLE STYLE) --- */
-        .btn-group { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin-top: 40px; }
-        
-        .btn {
-            background: rgba(255,255,255,0.1);
-            border: 1px solid rgba(255,255,255,0.1);
-            color: white;
-            padding: 16px 32px;
+            max-width: 700px;
+            background: white;
             border-radius: 16px;
-            font-size: 1rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.3s var(--ease-apple);
-            min-width: 200px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            overflow: hidden;
+            position: relative;
         }
-        .btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
-        .btn:active { transform: scale(0.98); }
-        .btn-primary { background: var(--text-primary); color: black; border: none; }
-        .btn-primary:hover { background: #e0e0e0; }
-
-        /* --- QUIZ UI --- */
-        .progress-track {
-            width: 100%; height: 4px; background: rgba(255,255,255,0.1);
-            border-radius: 2px; margin-bottom: 40px; overflow: hidden;
-        }
-        .progress-fill {
-            height: 100%; background: var(--accent-gold); width: 0%;
-            transition: width 0.5s var(--ease-apple);
-        }
-
-        .question-text { font-size: 1.6rem; font-weight: 600; margin-bottom: 40px; text-align: center; line-height: 1.3; }
         
-        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; }
-        .option-card {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid transparent;
+        .header {
             padding: 24px;
-            border-radius: 18px;
+            text-align: center;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .logo {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #e84c3d;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        
+        .title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .subtitle {
+            color: #6c757d;
+            font-size: 0.95rem;
+        }
+        
+        .screen {
+            display: none;
+            padding: 24px;
+        }
+        
+        .screen.active {
+            display: block;
+        }
+        
+        .mode-grid {
+            display: grid;
+            gap: 16px;
+            margin-top: 24px;
+        }
+        
+        .mode-btn {
+            padding: 20px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
             cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 1.1rem;
+            transition: all 0.2s;
             text-align: left;
         }
-        .option-card:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
-        .option-card.correct { background: rgba(52, 199, 89, 0.2); border-color: #34c759; }
-        .option-card.wrong { background: rgba(255, 59, 48, 0.2); border-color: #ff3b30; }
-
-        /* --- SOUND TOGGLE --- */
-        .sound-ctrl {
-            position: absolute; top: 30px; right: 30px;
-            width: 44px; height: 44px; border-radius: 50%;
-            background: rgba(255,255,255,0.1); border: none;
-            color: white; font-size: 1.2rem; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-            transition: background 0.3s; z-index: 100;
-        }
-        .sound-ctrl:hover { background: rgba(255,255,255,0.2); }
-
-        @keyframes fadeInLogo { to { opacity: 1; } }
         
-        @media (max-width: 768px) {
-            .app-container { height: 100vh; border-radius: 0; border: none; }
-            .options-grid { grid-template-columns: 1fr; }
-            h1 { font-size: 2.2rem; }
-            .screen { padding: 24px; }
+        .mode-btn:hover {
+            border-color: #e84c3d;
+            background: #fff5f5;
+        }
+        
+        .mode-btn h3 {
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            color: #212529;
+            font-weight: 600;
+        }
+        
+        .mode-btn p {
+            color: #6c757d;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        
+        .progress-container {
+            margin-bottom: 24px;
+        }
+        
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #6c757d;
+            font-weight: 500;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: #e84c3d;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .question {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+            line-height: 1.5;
+            color: #212529;
+        }
+        
+        .question-description {
+            color: #6c757d;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 3px solid #e84c3d;
+        }
+        
+        .options {
+            display: grid;
+            gap: 12px;
+        }
+        
+        .option {
+            padding: 16px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+        
+        .option:hover:not(.disabled) {
+            border-color: #adb5bd;
+            background: #f1f3f5;
+        }
+        
+        .option.correct {
+            border-color: #28a745;
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .option.wrong {
+            border-color: #dc3545;
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .option.disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+        
+        .result-card {
+            text-align: center;
+            padding: 20px 0;
+        }
+        
+        .result-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: #212529;
+        }
+        
+        .result-desc {
+            color: #6c757d;
+            margin-bottom: 24px;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            padding: 0 10px;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 140px;
+        }
+        
+        .btn-primary {
+            background: #e84c3d;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #d43d2f;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #e9ecef;
+            color: #495057;
+        }
+        
+        .btn-secondary:hover {
+            background: #dee2e6;
+        }
+        
+        .btn-ad {
+            background: #28a745;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-ad:hover {
+            background: #218838;
+        }
+        
+        .sound-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: white;
+            border: 1px solid #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        
+        .ad-banner {
+            width: 100%;
+            height: 90px;
+            background: #f1f3f5;
+            border: 1px dashed #ced4da;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .retry-info {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            color: #856404;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #e84c3d;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 600px) {
+            body { padding: 8px; }
+            .screen { padding: 16px; }
+            .question { font-size: 1.15rem; }
+            .btn-group { flex-direction: column; }
+            .btn { width: 100%; min-width: auto; }
+            .header { padding: 16px; }
+            .title { font-size: 1.3rem; }
         }
     </style>
 </head>
 <body>
-
-    <div class="fire-bg"></div>
+    <button class="sound-toggle" id="soundToggle" title="Включить/выключить звук">🔇</button>
     
-    <div class="app-container">
-        <button class="sound-ctrl" id="soundToggle">🔇</button>
-
-        <!-- 1. SPLASH SCREEN -->
+    <div class="container">
+        <!-- Splash Screen -->
         <div id="splashScreen" class="screen active">
-            <div class="logo-shumi">ShuMi Studio</div>
-            <svg class="mockingjay-svg" viewBox="0 0 100 100">
-                <path d="M50 15 C42 15 35 22 35 32 C35 42 45 50 50 58 C55 50 65 42 65 32 C65 22 58 15 50 15 Z M25 38 C18 42 12 50 20 58 C28 66 42 62 50 80 C58 62 72 66 80 58 C88 50 82 42 75 38 L50 52 L25 38 Z" />
-            </svg>
-            <p style="opacity: 0; animation: fadeInLogo 2s 1s forwards;">Загрузка арены...</p>
+            <div class="header">
+                <div class="logo">ShuMi</div>
+                <div class="title">Голодные игры</div>
+                <div class="subtitle">Проверь свои знания о Панеме</div>
+            </div>
+            <div style="text-align: center; padding: 40px 0;">
+                <p style="color: #6c757d; margin-bottom: 24px; font-size: 1.05rem;">Инициализация VK Mini Apps...</p>
+                <div class="loading-spinner"></div>
+            </div>
         </div>
 
-        <!-- 2. MAIN MENU -->
+        <!-- Main Menu -->
         <div id="menuScreen" class="screen">
-            <svg class="mockingjay-svg" style="width: 80px; height: 80px;" viewBox="0 0 100 100">
-                <path d="M50 15 C42 15 35 22 35 32 C35 42 45 50 50 58 C55 50 65 42 65 32 C65 22 58 15 50 15 Z M25 38 C18 42 12 50 20 58 C28 66 42 62 50 80 C58 62 72 66 80 58 C88 50 82 42 75 38 L50 52 L25 38 Z" />
-            </svg>
-            <h1>The Hunger Games</h1>
-            <p>Выберите протокол тестирования</p>
+            <div class="header">
+                <div class="logo">ShuMi</div>
+                <div class="title">Голодные игры · Викторина</div>
+                <div class="subtitle">Выбери режим тестирования</div>
+            </div>
             
-            <div class="btn-group">
-                <button class="btn" onclick="app.startMode('character')">Какой ты персонаж?</button>
-                <button class="btn" onclick="app.startMode('district')">Твой Дистрикт</button>
-                <button class="btn btn-primary" onclick="app.startMode('knowledge')">Знание Вселенной</button>
+            <div class="ad-banner" id="menuAdBanner">
+                Загрузка рекламы...
+            </div>
+            
+            <div class="mode-grid">
+                <div class="mode-btn" onclick="startQuiz('character')">
+                    <h3>Какой ты персонаж?</h3>
+                    <p>Ответь на 20 вопросов о твоих предпочтениях, реакциях и ценностях. Система проанализирует твои ответы и определит, какой персонаж вселенной Голодных игр тебе ближе всего по психотипу и поведению.</p>
+                </div>
+                <div class="mode-btn" onclick="startQuiz('district')">
+                    <h3>Твой Дистрикт</h3>
+                    <p>Пройди тест из 20 вопросов о твоих навыках, предпочтениях и образе жизни. Алгоритм определит, в каком дистрикте Панема ты бы родился, исходя из твоих ответов о стихиях, ресурсах и профессиональных склонностях.</p>
+                </div>
+                <div class="mode-btn" onclick="startQuiz('knowledge')">
+                    <h3>Знание Вселенной</h3>
+                    <p>Проверь свою память о вселенной Голодных игр. 20 вопросов по книгам Сьюзен Коллинз и фильмам франшизы. Охватывает детали от первых игр до событий "Баллады о змеях и певчих птицах". После завершения доступна вторая попытка через просмотр рекламы.</p>
+                </div>
             </div>
         </div>
 
-        <!-- 3. QUIZ INTERFACE -->
+        <!-- Quiz Screen -->
         <div id="quizScreen" class="screen">
-            <div style="width: 100%; display: flex; justify-content: space-between; margin-bottom: 10px; color: var(--text-secondary); font-size: 0.9rem;">
-                <span id="modeLabel">Режим</span>
-                <span id="qCounter">1 / 20</span>
+            <div class="progress-container">
+                <div class="progress-info">
+                    <span id="modeLabel">Режим</span>
+                    <span id="questionCounter">1 / 20</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
             </div>
-            <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
             
-            <div class="question-text" id="questionText">Текст вопроса появится здесь</div>
+            <div class="question" id="questionText">Текст вопроса появится здесь</div>
+            <div class="question-description" id="questionDescription" style="display: none;"></div>
+            <div class="options" id="optionsContainer"></div>
             
-            <div class="options-grid" id="optionsContainer"></div>
+            <div class="ad-banner" id="quizAdBanner" style="display: none;">
+                Рекламный баннер
+            </div>
         </div>
 
-        <!-- 4. RESULTS -->
+        <!-- Result Screen -->
         <div id="resultScreen" class="screen">
-            <h2 id="resultTitle">Результат</h2>
-            <div style="font-size: 4rem; font-weight: 800; color: var(--accent-gold); margin: 20px 0;" id="resultValue">Китнисс</div>
-            <p id="resultDesc">Описание результата</p>
+            <div class="result-card">
+                <div class="result-title" id="resultTitle">Результат</div>
+                <div class="result-desc" id="resultDesc">Описание результата</div>
+                
+                <div class="retry-info" id="retryInfo" style="display: none;">
+                    <strong>Вторая попытка доступна!</strong><br>
+                    Посмотри короткую рекламу и пройди тест заново, чтобы улучшить свой результат.
+                </div>
+                
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="shareResult()">Поделиться результатом</button>
+                    <button class="btn btn-secondary" onclick="goToMenu()">Вернуться в меню</button>
+                    <button class="btn btn-ad" id="retryBtn" style="display: none;" onclick="watchAdAndRetry()">
+                        <span>📺</span> Смотреть рекламу
+                    </button>
+                </div>
+            </div>
             
-            <div class="btn-group">
-                <button class="btn btn-primary" onclick="app.share()">Поделиться</button>
-                <button class="btn" onclick="app.toMenu()">В меню</button>
+            <div class="ad-banner" id="resultAdBanner">
+                Рекламный баннер
             </div>
         </div>
     </div>
 
-<script>
-/**
- * SHUMI HUNGER GAMES QUIZ ENGINE
- * Premium Apple-style UX with Cinematic Audio
- */
-
-// --- DATA BASES (20 questions each structure) ---
-const DB = {
-    knowledge: [
-        { q: "Что символизирует жест 'три пальца'?", o: ["Угроза", "Благодарность и прощание", "Голод", "Капитуляция"], a: 1 },
-        { q: "Какое оружие предпочитает Китнисс?", o: ["Меч", "Лук и стрелы", "Нож", "Яд"], a: 1 },
-        { q: "Кто создал арену для 75-х игр?", o: ["Сноу", "Плутарх", "Сенека", "Койн"], a: 1 },
-        { q: "Какой дистрикт производит электроэнергию?", o: ["3", "5", "8", "11"], a: 1 },
-        { q: "Как звали сестру Прим?", o: ["Роуз", "Примроуз", "Мэри", "Элизабет"], a: 1 },
-        { q: "Что такое 'Морник'?", o: ["Ядовитая ягода", "Птица", "Оружие", "Дистрикт"], a: 0 },
-        { q: "Кто был первым победителем из 12-го?", o: ["Хеймитч", "Люси Грей", "Мэгз", "Брут"], a: 1 },
-        { q: "Цвет парашюта с лекарством для Пита?", o: ["Белый", "Золотой", "Серебряный", "Черный"], a: 2 },
-        { q: "Сколько дистриктов в Панеме (официально)?", o: ["10", "12", "13", "15"], a: 1 },
-        { q: "Как назывался бункер повстанцев?", o: ["Дистрикт 13", "Альфа", "Омега", "Шов"], a: 0 },
-        { q: "Кто убил президента Койн?", o: ["Пит", "Гейл", "Китнисс", "Хеймитч"], a: 2 },
-        { q: "Талант Пита на тренировке?", o: ["Камуфляж", "Сила", "Ножи", "Бег"], a: 0 },
-        { q: "Как звали стилиста Китнисс?", o: ["Цинна", "Флавий", "Портия", "Эффи"], a: 0 },
-        { q: "Что Сноу носил в петлице?", o: ["Розу", "Булавку", "Значок", "Камень"], a: 0 },
-        { q: "Напарница Финника на 75-х играх?", o: ["Магз", "Энни", "Джоанна", "Китнисс"], a: 1 },
-        { q: "Как называется площадь в Дистрикте 12?", o: ["Меркатная", "Площадь Свободы", "Угольная", "Центральная"], a: 0 },
-        { q: "Кто такая Люси Грей Бэрд?", o: ["Победитель 10-х игр", "Сестра Китнисс", "Мать Сноу", "Распорядитель"], a: 0 },
-        { q: "Что означает 'Сойка-пересмешница'?", o: ["Шпион", "Символ восстания", "Птица Капитолия", "Еда"], a: 1 },
-        { q: "Какой дистрикт занимается лесозаготовкой?", o: ["7", "9", "10", "4"], a: 0 },
-        { q: "Сколько лет было Питу во время 74-х игр?", o: ["14", "16", "18", "20"], a: 1 }
-    ],
-    character: [
-        // Логика: ответы дают баллы разным архетипам
-        { q: "Твоя реакция на несправедливость?", o: ["Бунтую открыто", "Планирую месть", "Ищу компромисс", "Жертвую собой"], type: ['rebel', 'strategist', 'diplomat', 'martyr'] },
-        { q: "Твое главное качество?", o: ["Храбрость", "Ум", "Харизма", "Верность"], type: ['rebel', 'strategist', 'leader', 'loyal'] },
-        { q: "Выбери оружие:", o: ["Лук", "Яд", "Микрофон", "Щит"], type: ['rebel', 'strategist', 'leader', 'loyal'] },
-        { q: "Твой стиль одежды?", o: ["Практичный", "Элегантный", "Яркий", "Незаметный"], type: ['rebel', 'strategist', 'leader', 'spy'] },
-        { q: "Что важнее всего?", o: ["Свобода", "Власть", "Любовь", "Выживание"], type: ['rebel', 'strategist', 'loyal', 'survivor'] },
-        // ... (для компактности сокращено до 5 примеров, в реальности дублируй структуру до 20)
-        { q: "Твой союзник?", o: ["Тот кто сильнее", "Тот кто умнее", "Тот кого люблю", "Никто"], type: ['rebel', 'strategist', 'loyal', 'lone'] },
-        { q: "Отношение к Капитолию?", o: ["Ненависть", "Инструмент", "Страх", "Безразличие"], type: ['rebel', 'strategist', 'victim', 'lone'] },
-        { q: "Твоя роль в команде?", o: ["Лидер атаки", "Мозг операции", "Сердце команды", "Тень"], type: ['rebel', 'strategist', 'loyal', 'spy'] },
-        { q: "Как ты принимаешь решения?", o: ["Интуиция", "Логика", "Эмоции", "Опыт"], type: ['rebel', 'strategist', 'loyal', 'survivor'] },
-        { q: "Твой страх?", o: ["Бессилие", "Глупость", "Одиночество", "Смерть"], type: ['rebel', 'strategist', 'loyal', 'survivor'] },
-        { q: "Любимое время суток?", o: ["День", "Ночь", "Рассвет", "Закат"], type: ['rebel', 'spy', 'leader', 'loyal'] },
-        { q: "Твое хобби?", o: ["Спорт/Охота", "Шахматы/Чтение", "Музыка/Речь", "Наблюдение"], type: ['rebel', 'strategist', 'leader', 'spy'] },
-        { q: "Как ты ведешь себя в опасности?", o: ["Атакую", "Анализирую", "Защищаю других", "Прячусь"], type: ['rebel', 'strategist', 'loyal', 'survivor'] },
-        { q: "Твое отношение к правилам?", o: ["Нарушаю", "Использую", "Соблюдаю", "Пишу свои"], type: ['rebel', 'strategist', 'loyal', 'leader'] },
-        { q: "Что ты оставишь потомкам?", o: ["Свободу", "Знания", "Память", "Ничего"], type: ['rebel', 'strategist', 'loyal', 'lone'] },
-        { q: "Твой цвет?", o: ["Огненный", "Стальной", "Золотой", "Черный"], type: ['rebel', 'strategist', 'leader', 'spy'] },
-        { q: "Твое животное?", o: ["Сокол", "Змея", "Лев", "Волк"], type: ['rebel', 'strategist', 'leader', 'lone'] },
-        { q: "Твоя еда?", o: ["Дичь", "Деликатес", "Хлеб", "Коренья"], type: ['rebel', 'leader', 'loyal', 'survivor'] },
-        { q: "Твое место силы?", o: ["Лес", "Библиотека", "Сцена", "Крыша"], type: ['rebel', 'strategist', 'leader', 'spy'] },
-        { q: "Финальный выбор?", o: ["Бороться", "Править", "Любить", "Жить"], type: ['rebel', 'strategist', 'loyal', 'survivor'] }
-    ],
-    district: [
-        // Аналогичная логика: каждый ответ привязан к дистрикту
-        { q: "Твоя стихия?", o: ["Огонь/Энергия", "Вода/Рыба", "Лес/Дерево", "Земля/Зерно"], d: [5, 4, 7, 9] },
-        { q: "Твой навык?", o: ["Технологии", "Плавание", "Рубка", "Фермерство"], d: [3, 4, 7, 11] },
-        { q: "Твой ресурс?", o: ["Электричество", "Рыба", "Пиломатериалы", "Зерно"], d: [5, 4, 7, 9] },
-        { q: "Твой пейзаж?", o: ["Заводы", "Океан", "Чаща", "Поля"], d: [3, 4, 7, 11] },
-        { q: "Твой запах?", o: ["Озон", "Соль", "Хвоя", "Свежая земля"], d: [5, 4, 7, 11] },
-        { q: "Твой инструмент?", o: ["Микросхема", "Сеть", "Топор", "Серп"], d: [3, 4, 7, 11] },
-        { q: "Твой цвет?", o: ["Желтый/Синий", "Бирюзовый", "Зеленый", "Бежевый"], d: [5, 4, 7, 9] },
-        { q: "Твое животное?", o: ["Сова", "Акула", "Медведь", "Бык"], d: [3, 4, 7, 11] },
-        { q: "Твоя одежда?", o: ["Комбинезон", "Влагозащита", "Фланель", "Рабочая роба"], d: [3, 4, 7, 11] },
-        { q: "Твой экспорт?", o: ["Техника", "Морепродукты", "Мебель", "Мука"], d: [3, 4, 7, 9] },
-        { q: "Твой звук?", o: ["Гул серверов", "Прибой", "Пила", "Ветер в поле"], d: [3, 4, 7, 11] },
-        { q: "Твоя опасность?", o: ["КЗ", "Шторм", "Дикий зверь", "Засуха"], d: [3, 4, 7, 9] },
-        { q: "Твой праздник?", o: ["День Инноваций", "Фестиваль Улова", "День Леса", "Жатва"], d: [3, 4, 7, 11] },
-        { q: "Твой лидер?", o: ["Инженер", "Капитан", "Лесничий", "Староста"], d: [3, 4, 7, 11] },
-        { q: "Твое жилье?", o: ["Блок", "Хижина на сваях", "Изба", "Ферма"], d: [3, 4, 7, 11] },
-        { q: "Твой транспорт?", o: ["Электрокар", "Лодка", "Грузовик", "Повозка"], d: [3, 4, 7, 11] },
-        { q: "Твоя мечта?", o: ["Прогресс", "Море", "Тишина", "Урожай"], d: [3, 4, 7, 11] },
-        { q: "Твой враг?", o: ["Устаревание", "Пираты", "Пожар", "Голод"], d: [3, 4, 7, 11] },
-        { q: "Твой символ?", o: ["Шестерня", "Якорь", "Топор", "Колос"], d: [3, 4, 7, 11] },
-        { q: "Твое наследие?", o: ["Код", "Карта", "Дом", "Хлеб"], d: [3, 4, 7, 11] }
-    ]
-};
-
-// --- AUDIO ENGINE (Cinematic Glass Sounds) ---
-class CinemaAudio {
-    constructor() {
-        this.ctx = null;
-        this.enabled = false;
-    }
-    
-    init() {
-        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-
-    toggle() {
-        this.init();
-        this.enabled = !this.enabled;
-        if (this.enabled && this.ctx.state === 'suspended') this.ctx.resume();
-        return this.enabled;
-    }
-
-    play(type) {
-        if (!this.enabled || !this.ctx) return;
-        const t = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
+    <script>
+        // Инициализация VK Bridge
+        let vkBridgeInitialized = false;
+        let adBlockId = null;
+        let retryAvailable = false;
         
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-
-        if (type === 'click') {
-            // Мягкий стеклянный клик
-            osc.frequency.setValueAtTime(1200, t);
-            osc.frequency.exponentialRampToValueAtTime(800, t + 0.05);
-            gain.gain.setValueAtTime(0.05, t);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-            osc.start(t);
-            osc.stop(t + 0.05);
-        } else if (type === 'correct') {
-            // Гармоничный аккорд
-            [523.25, 659.25, 783.99].forEach((f, i) => {
-                const o = this.ctx.createOscillator();
-                const g = this.ctx.createGain();
-                o.type = 'sine';
-                o.frequency.value = f;
-                o.connect(g);
-                g.connect(this.ctx.destination);
-                g.gain.setValueAtTime(0, t);
-                g.gain.linearRampToValueAtTime(0.05, t + 0.1 + i*0.05);
-                g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
-                o.start(t);
-                o.stop(t + 1.5);
-            });
-        } else if (type === 'wrong') {
-            // Низкий глухой звук
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(150, t);
-            osc.frequency.linearRampToValueAtTime(100, t + 0.3);
-            gain.gain.setValueAtTime(0.1, t);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
-            osc.start(t);
-            osc.stop(t + 0.3);
-        }
-    }
-}
-
-// --- APP LOGIC ---
-class QuizApp {
-    constructor() {
-        this.audio = new CinemaAudio();
-        this.mode = null;
-        this.qIndex = 0;
-        this.scores = {};
-        this.isLocked = false;
-        
-        // Auto-transition from splash
-        setTimeout(() => this.showScreen('menuScreen'), 2500);
-        
-        document.getElementById('soundToggle').onclick = () => {
-            const on = this.audio.toggle();
-            document.getElementById('soundToggle').textContent = on ? '🔊' : '🔇';
-            if(on) this.audio.play('click');
+        // База вопросов с подробными описаниями
+        const QUESTIONS = {
+            knowledge: [
+                { 
+                    q: "Что символизирует жест 'три пальца' в дистриктах Панема?", 
+                    description: "Этот жест имеет глубокое культурное значение для жителей дистриктов и используется в особых церемониальных ситуациях.",
+                    options: ["Угроза и вызов власти Капитолия", "Благодарность, уважение и прощание", "Символ голода и нужды", "Знак капитуляции перед миротворцами"], 
+                    correct: 1 
+                },
+                { 
+                    q: "Какое оружие является основным для Китнисс Эвердин на арене?", 
+                    description: "Китнисс научилась обращаться с этим оружием у своего отца в лесах вокруг Дистрикта 12.",
+                    options: ["Меч с лезвием из черного металла", "Лук и стрелы с оперением из пересмешниц", "Нож с рукоятью из кости мутанта", "Яд из ягод морника"], 
+                    correct: 1 
+                },
+                { 
+                    q: "Кто был главным распорядителем 75-х Голодных игр (Третьей Четвертной бойни)?", 
+                    description: "Этот человек позже сыграл ключевую роль в восстании против Капитолия.",
+                    options: ["Президент Кориолан Сноу", "Плутарх Хевенсби", "Сенека Крейн", "Президент Альма Койн"], 
+                    correct: 1 
+                },
+                { 
+                    q: "Какой дистрикт специализируется на производстве электроэнергии для Панема?", 
+                    description: "Этот дистрикт обеспечивает энергией как Капитолий, так и другие дистрикты.",
+                    options: ["Дистрикт 3 (технологии и электроника)", "Дистрикт 5 (энергетика)", "Дистрикт 8 (текстильная промышленность)", "Дистрикт 11 (сельское хозяйство)"], 
+                    correct: 1 
+                },
+                { 
+                    q: "Как звали младшую сестру Китнисс Эвердин?", 
+                    description: "Именно её имя было вытянуто на жатве, что заставило Китнисс добровольно занять её место.",
+                    options: ["Роуз Эвердин", "Примроуз Эвердин", "Мэри Эвердин", "Элизабет Эвердин"], 
+                    correct: 1 
+                },
+                { 
+                    q: "Что такое 'морник' в контексте вселенной Голодных игр?", 
+                    description: "Это растение играет ключевую роль в финале 74-х Голодных игр.",
+                    options: ["Ядовитая ягода, используемая как последнее средство", "Редкая птица, обитающая в лесах Дистрикта 12", "Оружие, созданное повстанцами Дистрикта 13", "Название секретного бункера повстанцев"], 
+                    correct: 0 
+                },
+                { 
+                    q: "Кто был первым победителем Голодных игр из Дистрикта 12?", 
+                    description: "Этот персонаж появился в приквеле 'Баллада о змеях и певчих птицах'.",
+                    options: ["Хеймитч Эбернети (50-е игры)", "Люси Грей Бэрд (10-е игры)", "Мэгз (8-е игры)", "Брут (не был из 12-го дистрикта)"], 
+                    correct: 1 
+                },
+                { 
+                    q: "Какого цвета был парашют с лекарством для Пита во время 74-х игр?", 
+                    description: "Цвет парашюта имел символическое значение и указывал на спонсора.",
+                    options: ["Белый с золотой каймой", "Золотой с эмблемой Капитолия", "Серебряный с лентой цвета крови", "Черный с красной полосой"], 
+                    correct: 2 
+                },
+                { 
+                    q: "Сколько дистриктов официально существует в Панеме после Темных дней?", 
+                    description: "После восстания и Темных дней Капитолий установил новую систему управления.",
+                    options: ["10 дистриктов", "12 дистриктов", "13 дистриктов", "15 дистриктов"], 
+                    correct: 1 
+                },
+                { 
+                    q: "Как назывался подземный бункер, где скрывались повстанцы после Темных дней?", 
+                    description: "Это место стало центром сопротивления против Капитолия.",
+                    options: ["Дистрикт 13", "Бункер Альфа", "Омега-комплекс", "Шов"], 
+                    correct: 0 
+                },
+                { 
+                    q: "Кто нанёс смертельный удар президенту Альме Койн?", 
+                    description: "Это событие произошло после окончания войны с Капитолием.",
+                    options: ["Пит Мелларк", "Гейл Хоторн", "Китнисс Эвердин", "Хеймитч Эбернети"], 
+                    correct: 2 
+                },
+                { 
+                    q: "Какой уникальный талант продемонстрировал Пит Мелларк на тренировке перед распорядителями?", 
+                    description: "Этот навык позже спас ему жизнь на арене.",
+                    options: ["Искусство камуфляжа и маскировки", "Физическая сила и выносливость", "Метание ножей с закрытыми глазами", "Скоростной бег по пересеченной местности"], 
+                    correct: 0 
+                },
+                { 
+                    q: "Как звали личного стилиста Китнисс Эвердин?", 
+                    description: "Этот человек создал образ 'девушки в огне' для Китнисс.",
+                    options: ["Цинна", "Флавий", "Портия", "Эффи Тринкет"], 
+                    correct: 0 
+                },
+                { 
+                    q: "Что президент Сноу всегда носил в петлице своего костюма?", 
+                    description: "Этот элемент имел как эстетическое, так и практическое значение.",
+                    options: ["Белую розу", "Булавку в виде пересмешницы", "Золотой значок Капитолия", "Красный драгоценный камень"], 
+                    correct: 0 
+                },
+                { 
+                    q: "Кто была напарницей Финника Одейра на 75-х Голодных играх?", 
+                    description: "Финник был победителем из Дистрикта 4, известного рыболовством.",
+                    options: ["Магз", "Энни Креста", "Джоанна Мейсон", "Китнисс Эвердин"], 
+                    correct: 1 
+                },
+                { 
+                    q: "Как называется главная торговая площадь в Дистрикте 12?", 
+                    description: "Это место было центром незаконной торговли и обмена товарами.",
+                    options: ["Меркатная площадь", "Площадь Свободы", "Угольная яма", "Центральная площадь"], 
+                    correct: 0 
+                },
+                { 
+                    q: "Кто такая Люси Грей Бэрд в хронологии Голодных игр?", 
+                    description: "Этот персонаж является главной героиней приквела.",
+                    options: ["Победительница 10-х Голодных игр", "Младшая сестра Китнисс Эвердин", "Мать президента Сноу", "Главный распорядитель первых игр"], 
+                    correct: 0 
+                },
+                { 
+                    q: "Что означает символ 'сойки-пересмешницы' для повстанцев?", 
+                    description: "Этот символ стал объединяющим знаком для всех дистриктов.",
+                    options: ["Шпионская сеть повстанцев", "Символ восстания и надежды", "Птица, выведенная в лабораториях Капитолия", "Название секретного оружия"], 
+                    correct: 1 
+                },
+                { 
+                    q: "Какой дистрикт специализируется на лесозаготовке и деревообработке?", 
+                    description: "Жители этого дистрикта обладают навыками работы с древесиной.",
+                    options: ["Дистрикт 7", "Дистрикт 9", "Дистрикт 10", "Дистрикт 4"], 
+                    correct: 0 
+                },
+                { 
+                    q: "Сколько лет было Питу Мелларку во время 74-х Голодных игр?", 
+                    description: "Возраст трибутов строго регламентирован правилами игр.",
+                    options: ["14 лет", "16 лет", "18 лет", "20 лет"], 
+                    correct: 1 
+                }
+            ],
+            character: [
+                { 
+                    q: "Как ты реагируешь на явную несправедливость, когда видишь, как сильный обижает слабого?", 
+                    description: "Твоя реакция в критической ситуации раскрывает твою истинную натуру.",
+                    options: ["Немедленно вступаюсь, даже если это опасно для меня", "Анализирую ситуацию и планирую стратегическую месть", "Пытаюсь найти компромисс или дипломатическое решение", "Жертвую своими интересами, чтобы защитить слабого"], 
+                    type: ['rebel', 'strategist', 'diplomat', 'martyr'] 
+                },
+                { 
+                    q: "Какое качество ты считаешь самым важным в человеке, которому доверяешь свою жизнь?", 
+                    description: "Это качество определяет, кого ты выберешь своим союзником в критической ситуации.",
+                    options: ["Храбрость и готовность рисковать", "Ум и способность просчитывать ходы", "Харизма и умение вести за собой", "Верность и преданность до конца"], 
+                    type: ['rebel', 'strategist', 'leader', 'loyal'] 
+                },
+                { 
+                    q: "Если бы тебе пришлось выбрать одно оружие для выживания в дикой природе, что бы ты выбрал?", 
+                    description: "Выбор оружия отражает твой подход к решению проблем.",
+                    options: ["Лук — точность и дистанция дают преимущество", "Яд — незаметность и эффективность", "Микрофон — слово может быть сильнее оружия", "Щит — защита важнее нападения"], 
+                    type: ['rebel', 'strategist', 'leader', 'loyal'] 
+                },
+                { 
+                    q: "Какой стиль одежды ты предпочитаешь в повседневной жизни?", 
+                    description: "Твой стиль отражает твои ценности и отношение к миру.",
+                    options: ["Практичный и функциональный, без лишних деталей", "Элегантный и продуманный до мелочей", "Яркий и запоминающийся, чтобы выделяться", "Незаметный и сливающийся с окружением"], 
+                    type: ['rebel', 'strategist', 'leader', 'spy'] 
+                },
+                { 
+                    q: "Что для тебя важнее всего в жизни, ради чего ты готов бороться?", 
+                    description: "Это твоя главная мотивация и движущая сила.",
+                    options: ["Свобода выбора и независимость", "Власть и возможность влиять на события", "Любовь и близкие люди", "Выживание и безопасность"], 
+                    type: ['rebel', 'strategist', 'loyal', 'survivor'] 
+                },
+                { 
+                    q: "Какого союзника ты бы выбрал для опасной миссии?", 
+                    description: "Твой выбор союзника показывает, что ты ценишь в отношениях.",
+                    options: ["Того, кто физически сильнее меня", "Того, кто умнее и хитрее меня", "Того, кого я люблю и кому доверяю", "Никого — я предпочитаю работать в одиночку"], 
+                    type: ['rebel', 'strategist', 'loyal', 'lone'] 
+                },
+                { 
+                    q: "Какое у тебя отношение к системе власти, которая контролирует твою жизнь?", 
+                    description: "Это определяет твою позицию в конфликте между личностью и системой.",
+                    options: ["Открытая ненависть и готовность к бунту", "Воспринимаю как инструмент для достижения целей", "Страх и желание не выделяться", "Полное безразличие и игнорирование"], 
+                    type: ['rebel', 'strategist', 'victim', 'lone'] 
+                },
+                { 
+                    q: "Какую роль ты естественно занимаешь в команде?", 
+                    description: "Твоя естественная роль раскрывает твои лидерские качества.",
+                    options: ["Лидер атаки — я веду других в бой", "Мозг операции — я разрабатываю план", "Сердце команды — я поддерживаю моральный дух", "Тень — я работаю в одиночку на общую цель"], 
+                    type: ['rebel', 'strategist', 'loyal', 'spy'] 
+                },
+                { 
+                    q: "Как ты принимаешь важные решения в условиях неопределенности?", 
+                    description: "Твой метод принятия решений показывает твой тип мышления.",
+                    options: ["Доверяю интуиции и внутреннему голосу", "Анализирую все данные и просчитываю варианты", "Руководствуюсь эмоциями и ценностями", "Опираюсь на прошлый опыт и проверенные методы"], 
+                    type: ['rebel', 'strategist', 'loyal', 'survivor'] 
+                },
+                { 
+                    q: "Что вызывает у тебя самый сильный страх?", 
+                    description: "Твой главный страх определяет твои слабые места.",
+                    options: ["Бессилие перед обстоятельствами", "Глупость и необдуманные поступки", "Одиночество и потеря близких", "Смерть и небытие"], 
+                    type: ['rebel', 'strategist', 'loyal', 'survivor'] 
+                },
+                { 
+                    q: "Какое время суток ты предпочитаешь для важной работы?", 
+                    description: "Твой ритм влияет на твою продуктивность и принятие решений.",
+                    options: ["День — когда всё видно и понятно", "Ночь — когда можно действовать незаметно", "Рассвет — время новых начинаний", "Закат — время подведения итогов"], 
+                    type: ['rebel', 'spy', 'leader', 'loyal'] 
+                },
+                { 
+                    q: "Чем ты занимаешься в свободное время, чтобы восстановить силы?", 
+                    description: "Твоё хобби отражает твою внутреннюю сущность.",
+                    options: ["Спорт, охота или активный отдых на природе", "Шахматы, чтение или интеллектуальные игры", "Музыка, публичные выступления или творчество", "Наблюдение за людьми и анализ поведения"], 
+                    type: ['rebel', 'strategist', 'leader', 'spy'] 
+                },
+                { 
+                    q: "Как ты ведёшь себя в ситуации прямой опасности для жизни?", 
+                    description: "Твоя реакция на опасность показывает твой инстинкт выживания.",
+                    options: ["Атакую первым, чтобы захватить инициативу", "Анализирую угрозу и ищу слабое место", "Защищаю тех, кто рядом со мной", "Прячусь и жду подходящего момента"], 
+                    type: ['rebel', 'strategist', 'loyal', 'survivor'] 
+                },
+                { 
+                    q: "Какое у тебя отношение к правилам и законам?", 
+                    description: "Это определяет твою позицию в обществе.",
+                    options: ["Нарушаю их, если они несправедливы", "Использую их в своих интересах", "Соблюдаю их, потому что так правильно", "Пишу свои собственные правила"], 
+                    type: ['rebel', 'strategist', 'loyal', 'leader'] 
+                },
+                { 
+                    q: "Что ты хочешь оставить после себя будущим поколениям?", 
+                    description: "Твоё наследие отражает твои глубинные ценности.",
+                    options: ["Свободу и право на выбор", "Знания и мудрость", "Память и любовь", "Ничего — я живу только для себя"], 
+                    type: ['rebel', 'strategist', 'loyal', 'lone'] 
+                },
+                { 
+                    q: "Какой цвет лучше всего описывает твою личность?", 
+                    description: "Цвет отражает твою энергетику и характер.",
+                    options: ["Огненно-красный — страсть и решимость", "Стально-серый — холодный расчёт", "Золотой — харизма и величие", "Чёрный — тайна и независимость"], 
+                    type: ['rebel', 'strategist', 'leader', 'spy'] 
+                },
+                { 
+                    q: "Какое животное ассоциируется у тебя с твоим характером?", 
+                    description: "Животное-тотем раскрывает твои инстинкты.",
+                    options: ["Сокол — свобода и точность", "Змея — хитрость и терпение", "Лев — сила и лидерство", "Волк — одиночество и верность стае"], 
+                    type: ['rebel', 'strategist', 'leader', 'lone'] 
+                },
+                { 
+                    q: "Какую еду ты бы выбрал для последнего ужина?", 
+                    description: "Твой выбор еды отражает твои приоритеты.",
+                    options: ["Дичь, добытая собственными руками", "Изысканный деликатес от лучшего шефа", "Свежий хлеб, испечённый близким человеком", "Простые коренья и ягоды из леса"], 
+                    type: ['rebel', 'leader', 'loyal', 'survivor'] 
+                },
+                { 
+                    q: "Где находится твоё место силы, куда ты приходишь за спокойствием?", 
+                    description: "Это место отражает твою внутреннюю потребность.",
+                    options: ["Густой лес, где можно затеряться", "Библиотека, полная знаний и мудрости", "Сцена, где я могу быть услышанным", "Крыша высокого здания с видом на город"], 
+                    type: ['rebel', 'strategist', 'leader', 'spy'] 
+                },
+                { 
+                    q: "Какой финальный выбор ты бы сделал в безвыходной ситуации?", 
+                    description: "Это твой окончательный приоритет.",
+                    options: ["Бороться до последнего вздоха", "Править и контролировать ситуацию", "Любить и защищать близких", "Жить любой ценой"], 
+                    type: ['rebel', 'strategist', 'loyal', 'survivor'] 
+                }
+            ],
+            district: [
+                { 
+                    q: "Какая стихия тебе ближе по духу и энергии?", 
+                    description: "Твоя стихия определяет твою природную среду обитания.",
+                    options: ["Огонь и энергия — я заряжаю других", "Вода и рыба — я адаптируюсь к любым условиям", "Лес и дерево — я расту и создаю", "Земля и зерно — я кормлю и nurturing"], 
+                    district: [5, 4, 7, 9] 
+                },
+                { 
+                    q: "Какой навык у тебя развит лучше всего?", 
+                    description: "Твой главный навык определяет твою профессию в Панеме.",
+                    options: ["Технологии и электроника", "Плавание и рыболовство", "Рубка дерева и плотничество", "Фермерство и земледелие"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "Какой ресурс ты бы выбрал для обеспечения своей семьи?", 
+                    description: "Твой выбор ресурса показывает твои приоритеты выживания.",
+                    options: ["Электричество и энергия", "Рыба и морепродукты", "Пиломатериалы и древесина", "Зерно и мука"], 
+                    district: [5, 4, 7, 9] 
+                },
+                { 
+                    q: "Какой пейзаж успокаивает тебя и даёт чувство дома?", 
+                    description: "Твой идеальный пейзаж отражает твою душу.",
+                    options: ["Заводы и фабрики с гулом машин", "Океан с шумом волн и солёным воздухом", "Густая чаща леса с пением птиц", "Бескрайние поля с колосьями зерна"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "Какой запах ассоциируется у тебя с безопасностью и домом?", 
+                    description: "Запахи вызывают самые сильные воспоминания.",
+                    options: ["Озон и горячий металл", "Соль и водоросли", "Хвоя и смола", "Свежая земля после дождя"], 
+                    district: [5, 4, 7, 11] 
+                },
+                { 
+                    q: "Какой инструмент ты бы взял в руки первым?", 
+                    description: "Инструмент отражает твой способ взаимодействия с миром.",
+                    options: ["Микросхема и паяльник", "Рыболовная сеть", "Топор и пила", "Серп и коса"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "Какой цвет преобладает в твоём гардеробе и интерьере?", 
+                    description: "Цвет отражает твою внутреннюю палитру.",
+                    options: ["Жёлтый и синий — энергия и технологии", "Бирюзовый и голубой — вода и небо", "Зелёный и коричневый — лес и земля", "Бежевый и золотой — поля и урожай"], 
+                    district: [5, 4, 7, 9] 
+                },
+                { 
+                    q: "Какое животное ты чувствуешь своим тотемом?", 
+                    description: "Животное-тотем раскрывает твои инстинкты.",
+                    options: ["Сова — мудрость и ночное зрение", "Акула — сила и инстинкт", "Медведь — мощь и защита", "Бык — труд и упорство"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "Какой стиль одежды ты носишь чаще всего?", 
+                    description: "Одежда отражает твой образ жизни.",
+                    options: ["Комбинезон с карманами для инструментов", "Влагозащитная куртка и резиновые сапоги", "Фланелевая рубашка и прочные ботинки", "Рабочая роба из грубой ткани"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "Что ты бы экспортировал из своего региона в другие дистрикты?", 
+                    description: "Твой экспорт показывает твою ценность для общества.",
+                    options: ["Техника и электронные устройства", "Морепродукты и консервы", "Мебель и деревянные изделия", "Мука и зерновые продукты"], 
+                    district: [3, 4, 7, 9] 
+                },
+                { 
+                    q: "Какой звук успокаивает тебя перед сном?", 
+                    description: "Звуки формируют твою атмосферу безопасности.",
+                    options: ["Гул серверов и щелчки реле", "Прибой и крики чаек", "Шум пилы и стук топора", "Шелест ветра в поле"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "Какая опасность пугает тебя больше всего?", 
+                    description: "Твой страх определяет твои меры предосторожности.",
+                    options: ["Короткое замыкание и пожар", "Шторм и утопление", "Дикий зверь в лесу", "Засуха и неурожай"], 
+                    district: [3, 4, 7, 9] 
+                },
+                { 
+                    q: "Какой праздник ты бы учредил в своём дистрикте?", 
+                    description: "Праздник отражает твои ценности.",
+                    options: ["День Инноваций и Технологий", "Фестиваль Улова и Моря", "День Леса и Древесины", "Праздник Жатвы и Урожая"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "Какой лидер вдохновляет тебя больше всего?", 
+                    description: "Твой идеал лидера показывает твои aspirations.",
+                    options: ["Инженер-изобретатель", "Капитан корабля", "Лесничий и хранитель природы", "Староста общины"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "В каком жилье ты чувствуешь себя наиболее комфортно?", 
+                    description: "Жильё отражает твою потребность в безопасности.",
+                    options: ["Технологичный блок с автоматикой", "Хижина на сваях у воды", "Деревянная изба в лесу", "Фермерский дом с амбаром"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "Какой транспорт ты бы выбрал для путешествия?", 
+                    description: "Транспорт отражает твой стиль передвижения.",
+                    options: ["Электрокар с автопилотом", "Рыболовецкая лодка", "Грузовик для перевозки древесины", "Повозка с лошадью"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "О чём ты мечтаешь перед сном?", 
+                    description: "Мечты раскрывают твои глубинные желания.",
+                    options: ["О технологическом прогрессе", "О бескрайнем море", "О тишине леса", "О богатом урожае"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "Кто твой главный враг в борьбе за выживание?", 
+                    description: "Враг определяет твои стратегии защиты.",
+                    options: ["Устаревание технологий", "Пираты и браконьеры", "Лесной пожар", "Голод и засуха"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "Какой символ ты бы выбрал для своего дистрикта?", 
+                    description: "Символ отражает твою идентичность.",
+                    options: ["Шестерня и микросхема", "Якорь и волна", "Топор и дерево", "Колос и серп"], 
+                    district: [3, 4, 7, 11] 
+                },
+                { 
+                    q: "Что ты хочешь оставить в наследство своим детям?", 
+                    description: "Наследие показывает твои долгосрочные ценности.",
+                    options: ["Код и чертежи изобретений", "Карту морских течений", "Дом из собственного дерева", "Мешок семян и землю"], 
+                    district: [3, 4, 7, 11] 
+                }
+            ]
         };
-    }
 
-    showScreen(id) {
-        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-        document.getElementById(id).classList.add('active');
-    }
+        // Состояние приложения
+        let currentMode = null;
+        let currentQuestion = 0;
+        let scores = {};
+        let isAnswering = false;
+        let soundEnabled = false;
+        let audioContext = null;
+        let hasUsedRetry = false;
 
-    startMode(mode) {
-        this.audio.play('click');
-        this.mode = mode;
-        this.qIndex = 0;
-        this.scores = {};
-        this.showScreen('quizScreen');
-        this.renderQuestion();
-    }
-
-    renderQuestion() {
-        this.isLocked = false;
-        const data = DB[this.mode][this.qIndex];
-        document.getElementById('modeLabel').textContent = 
-            this.mode === 'knowledge' ? 'Знание Вселенной' : 
-            this.mode === 'character' ? 'Определение Персонажа' : 'Определение Дистрикта';
-        document.getElementById('qCounter').textContent = `${this.qIndex + 1} / 20`;
-        document.getElementById('progressBar').style.width = `${((this.qIndex)/20)*100}%`;
-        document.getElementById('questionText').textContent = data.q;
-        
-        const container = document.getElementById('optionsContainer');
-        container.innerHTML = '';
-        
-        data.o.forEach((opt, idx) => {
-            const btn = document.createElement('div');
-            btn.className = 'option-card';
-            btn.textContent = opt;
-            btn.onclick = () => this.handleAnswer(idx, btn);
-            container.appendChild(btn);
-        });
-    }
-
-    handleAnswer(idx, el) {
-        if (this.isLocked) return;
-        this.isLocked = true;
-        
-        const data = DB[this.mode][this.qIndex];
-        
-        if (this.mode === 'knowledge') {
-            if (idx === data.a) {
-                el.classList.add('correct');
-                this.audio.play('correct');
-                this.scores.points = (this.scores.points || 0) + 100;
-            } else {
-                el.classList.add('wrong');
-                this.audio.play('wrong');
-                // Показать правильный
-                document.getElementById('optionsContainer').children[data.a].classList.add('correct');
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                // Инициализация VK Bridge
+                await vkBridge.send('VKWebAppInit');
+                vkBridgeInitialized = true;
+                console.log('VK Bridge initialized');
+                
+                // Показ баннерной рекламы
+                showBannerAd();
+                
+                setTimeout(() => {
+                    showScreen('menuScreen');
+                }, 1500);
+            } catch (error) {
+                console.error('VK Bridge initialization failed:', error);
+                // Fallback для локального тестирования
+                setTimeout(() => {
+                    showScreen('menuScreen');
+                }, 1500);
             }
-        } else {
-            // Для personality/district тестов просто считаем типы
-            const val = data.type ? data.type[idx] : data.d[idx];
-            this.scores[val] = (this.scores[val] || 0) + 1;
-            el.style.borderColor = 'var(--accent-gold)';
-            this.audio.play('click');
-        }
-
-        setTimeout(() => {
-            this.qIndex++;
-            if (this.qIndex < 20) this.renderQuestion();
-            else this.finish();
-        }, 1200);
-    }
-
-    finish() {
-        this.showScreen('resultScreen');
-        let title = '', desc = '';
-        
-        if (this.mode === 'knowledge') {
-            const pts = this.scores.points || 0;
-            title = `${pts} / 2000`;
-            desc = pts > 1500 ? "Ты готов стать Распорядителем Игр." : 
-                  pts > 800 ? "Неплохо для жителя Дистрикта." : "Капитолий разочарован.";
-        } else if (this.mode === 'character') {
-            const top = Object.entries(this.scores).sort((a,b) => b[1]-a[1])[0]?.[0] || 'rebel';
-            const chars = { rebel: "Китнисс Эвердин", strategist: "Плутарх Хевенсби", leader: "Президент Сноу", loyal: "Пит Мелларк", spy: "Финник Одейр", survivor: "Хеймитч", lone: "Боггс", diplomat: "Эффи Тринкет", martyr: "Примроуз", victim: "Рута" };
-            title = chars[top] || "Гражданин Панема";
-            desc = "Твой психотип совпадает с этим героем.";
-        } else {
-            const top = Object.entries(this.scores).sort((a,b) => b[1]-a[1])[0]?.[0] || 12;
-            const districts = { 3: "Дистрикт 3: Технологии", 4: "Дистрикт 4: Рыболовство", 7: "Дистрикт 7: Лесозаготовка", 9: "Дистрикт 9: Зерно", 11: "Дистрикт 11: Сельское хозяйство", 12: "Дистрикт 12: Уголь", 1: "Дистрикт 1: Роскошь", 2: "Дистрикт 2: Каменоломни", 5: "Дистрикт 5: Энергия", 6: "Дистрикт 6: Транспорт", 8: "Дистрикт 8: Текстиль", 10: "Дистрикт 10: Скотоводство", 13: "Дистрикт 13: Графит/Бункер" };
-            title = districts[top] || "Дистрикт 12";
-            desc = "Твое место в системе Панема определено.";
-        }
-        
-        document.getElementById('resultTitle').textContent = this.mode === 'knowledge' ? 'Твой Счет' : 'Твой Результат';
-        document.getElementById('resultValue').textContent = title;
-        document.getElementById('resultDesc').textContent = desc;
-        this.audio.play('correct');
-    }
-
-    share() {
-        this.audio.play('click');
-        const text = `🏹 Hunger Games Quiz by ShuMi\n${document.getElementById('resultValue').textContent}\n${document.getElementById('resultDesc').textContent}`;
-        navigator.clipboard.writeText(text).then(() => {
-            const btn = document.querySelector('#resultScreen .btn-primary');
-            btn.textContent = "Скопировано!";
-            setTimeout(() => btn.textContent = "Поделиться", 2000);
+            
+            document.getElementById('soundToggle').addEventListener('click', toggleSound);
         });
-    }
 
-    toMenu() {
-        this.audio.play('click');
-        this.showScreen('menuScreen');
-    }
-}
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            
+            // Управление видимостью рекламных баннеров
+            const menuAd = document.getElementById('menuAdBanner');
+            const quizAd = document.getElementById('quizAdBanner');
+            const resultAd = document.getElementById('resultAdBanner');
+            
+            menuAd.style.display = screenId === 'menuScreen' ? 'flex' : 'none';
+            quizAd.style.display = screenId === 'quizScreen' ? 'flex' : 'none';
+            resultAd.style.display = screenId === 'resultScreen' ? 'flex' : 'none';
+        }
 
-const app = new QuizApp();
-</script>
+        function showBannerAd() {
+            if (!vkBridgeInitialized) return;
+            
+            try {
+                // Создаем рекламный блок
+                vkBridge.send('VKWebAppShowBannerAd', {
+                    banner_location: 'bottom'
+                }).then(data => {
+                    console.log('Banner ad shown:', data);
+                }).catch(error => {
+                    console.log('Banner ad not available:', error);
+                });
+            } catch (error) {
+                console.log('Banner ad error:', error);
+            }
+        }
+
+        function startQuiz(mode) {
+            playSound('click');
+            currentMode = mode;
+            currentQuestion = 0;
+            scores = {};
+            hasUsedRetry = false;
+            retryAvailable = mode === 'knowledge'; // Вторая попытка только для режима знаний
+            
+            showScreen('quizScreen');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            isAnswering = true;
+            const questions = QUESTIONS[currentMode];
+            const q = questions[currentQuestion];
+            
+            // Обновление UI
+            document.getElementById('modeLabel').textContent = 
+                currentMode === 'knowledge' ? 'Знание Вселенной' :
+                currentMode === 'character' ? 'Какой ты персонаж?' : 'Твой Дистрикт';
+            document.getElementById('questionCounter').textContent = `${currentQuestion + 1} / 20`;
+            document.getElementById('progressFill').style.width = `${(currentQuestion / 20) * 100}%`;
+            document.getElementById('questionText').textContent = q.q;
+            
+            // Показ описания вопроса
+            const descEl = document.getElementById('questionDescription');
+            if (q.description) {
+                descEl.textContent = q.description;
+                descEl.style.display = 'block';
+            } else {
+                descEl.style.display = 'none';
+            }
+            
+            // Рендер вариантов
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+            q.options.forEach((option, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'option';
+                btn.textContent = option;
+                btn.onclick = () => handleAnswer(index, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedIndex, element) {
+            if (!isAnswering) return;
+            isAnswering = false;
+            
+            const questions = QUESTIONS[currentMode];
+            const q = questions[currentQuestion];
+            const options = document.querySelectorAll('.option');
+            
+            if (currentMode === 'knowledge') {
+                if (selectedIndex === q.correct) {
+                    element.classList.add('correct');
+                    playSound('correct');
+                    scores.points = (scores.points || 0) + 100;
+                } else {
+                    element.classList.add('wrong');
+                    playSound('wrong');
+                    options[q.correct].classList.add('correct');
+                }
+            } else {
+                // Для personality/district тестов
+                const value = currentMode === 'character' ? q.type[selectedIndex] : q.district[selectedIndex];
+                scores[value] = (scores[value] || 0) + 1;
+                element.style.borderColor = '#e84c3d';
+                element.style.backgroundColor = '#fff5f5';
+                playSound('click');
+            }
+            
+            // Блокировка всех вариантов
+            options.forEach(opt => opt.classList.add('disabled'));
+            
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < 20) {
+                    renderQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1500);
+        }
+
+        function showResults() {
+            showScreen('resultScreen');
+            let title, desc;
+            
+            if (currentMode === 'knowledge') {
+                const points = scores.points || 0;
+                title = `${points} / 2000 баллов`;
+                desc = points >= 1800 ? 
+                    "Поздравляем! Ты обладаешь энциклопедическими знаниями о вселенной Голодных игр. Ты готов стать Распорядителем Игр или даже занять место в Капитолии. Твои знания охватывают все детали от первых игр до событий приквела." :
+                    points >= 1200 ? 
+                    "Отличный результат! Ты хорошо знаешь вселенную Голодных игр. Ты помнишь ключевые события, персонажей и детали дистриктов. Немного больше внимания к деталям книг — и ты станешь настоящим экспертом." :
+                    points >= 600 ? 
+                    "Неплохой результат для обычного жителя Панема. Ты знаешь основы, но многие детали ускользают от твоей памяти. Перечитай книги или пересмотри фильмы — там много интересного!" :
+                    "Капитолий разочарован твоими знаниями. Похоже, ты не уделял достаточно внимания истории Панема. Но никогда не поздно начать изучать вселенную Голодных игр заново!";
+            } else if (currentMode === 'character') {
+                const topType = Object.entries(scores).sort((a, b) => b[1] - a[1])[0]?.[0] || 'rebel';
+                const characters = {
+                    rebel: "Китнисс Эвердин",
+                    strategist: "Плутарх Хевенсби",
+                    leader: "Президент Сноу",
+                    loyal: "Пит Мелларк",
+                    spy: "Финник Одейр",
+                    survivor: "Хеймитч Эбернети",
+                    lone: "Боггс",
+                    diplomat: "Эффи Тринкет",
+                    martyr: "Примроуз Эвердин",
+                    victim: "Рута"
+                };
+                title = characters[topType] || "Гражданин Панема";
+                desc = `Твой психотип совпадает с персонажем ${title}. ` +
+                    (topType === 'rebel' ? "Ты — бунтарь по натуре, готовый жертвовать собой ради справедливости. Твоя храбрость вдохновляет других на сопротивление." :
+                     topType === 'strategist' ? "Ты — мастер стратегии, который просчитывает ходы на несколько шагов вперёд. Твой ум — твоё главное оружие." :
+                     topType === 'leader' ? "Ты — прирождённый лидер, умеющий вести за собой массы. Твоя харизма и решимость делают тебя опасным противником." :
+                     topType === 'loyal' ? "Ты — воплощение верности и преданности. Для тебя нет ничего важнее защиты близких людей." :
+                     topType === 'spy' ? "Ты — мастер маскировки и скрытности. Ты знаешь, как использовать информацию в своих интересах." :
+                     topType === 'survivor' ? "Ты — выживший, который адаптируется к любым условиям. Твой инстинкт самосохранения невероятно развит." :
+                     topType === 'lone' ? "Ты — одиночка, который доверяет только себе. Твоя независимость — твоя сила и слабость одновременно." :
+                     topType === 'diplomat' ? "Ты — дипломат, умеющий находить компромиссы. Твоё обаяние открывает любые двери." :
+                     topType === 'martyr' ? "Ты — жертвенная натура, готовая отдать всё ради других. Твоя доброта — редкий дар в жестоком мире." :
+                     "Ты — жертва обстоятельств, но даже в этом есть своя сила. Твоя уязвимость делает тебя человечным.");
+            } else {
+                const topDistrict = Object.entries(scores).sort((a, b) => b[1] - a[1])[0]?.[0] || 12;
+                const districts = {
+                    1: "Дистрикт 1 (Роскошь)",
+                    2: "Дистрикт 2 (Каменоломни)",
+                    3: "Дистрикт 3 (Технологии)",
+                    4: "Дистрикт 4 (Рыболовство)",
+                    5: "Дистрикт 5 (Энергия)",
+                    6: "Дистрикт 6 (Транспорт)",
+                    7: "Дистрикт 7 (Лесозаготовка)",
+                    8: "Дистрикт 8 (Текстиль)",
+                    9: "Дистрикт 9 (Зерно)",
+                    10: "Дистрикт 10 (Скотоводство)",
+                    11: "Дистрикт 11 (Сельское хозяйство)",
+                    12: "Дистрикт 12 (Уголь)",
+                    13: "Дистрикт 13 (Графит)"
+                };
+                title = districts[topDistrict] || "Дистрикт 12";
+                desc = `Твоё место в системе Панема — ${title}. ` +
+                    (topDistrict == 3 ? "Ты рождён для работы с технологиями. Твои руки создают будущее, а ум решает сложные задачи." :
+                     topDistrict == 4 ? "Ты чувствуешь себя как рыба в воде в морской стихии. Твоя связь с океаном даёт тебе силу и свободу." :
+                     topDistrict == 7 ? "Ты — часть леса, понимаешь язык деревьев и знаешь секреты древесины. Твоя сила в создании." :
+                     topDistrict == 9 ? "Ты — кормилец Панема. Твои руки выращивают жизнь из земли, а твоё терпение не знает границ." :
+                     topDistrict == 11 ? "Ты знаешь каждый сантиметр земли и умеешь вырастить урожай даже в самых сложных условиях." :
+                     topDistrict == 12 ? "Ты — угольщик, знающий цену тяжёлому труду. Твоя стойкость и упорство делают тебя непобедимым." :
+                     "Ты нашёл своё место в системе Панема. Каждый дистрикт важен для общего функционирования государства.");
+            }
+            
+            document.getElementById('resultTitle').textContent = title;
+            document.getElementById('resultDesc').textContent = desc;
+            
+            // Показ кнопки второй попытки для режима знаний
+            const retryBtn = document.getElementById('retryBtn');
+            const retryInfo = document.getElementById('retryInfo');
+            if (currentMode === 'knowledge' && !hasUsedRetry) {
+                retryBtn.style.display = 'flex';
+                retryInfo.style.display = 'block';
+            } else {
+                retryBtn.style.display = 'none';
+                retryInfo.style.display = 'none';
+            }
+            
+            playSound('finish');
+        }
+
+        function watchAdAndRetry() {
+            if (!vkBridgeInitialized) {
+                alert('VK Bridge не инициализирован. Вторая попытка недоступна в локальном режиме.');
+                return;
+            }
+            
+            playSound('click');
+            
+            try {
+                // Показ полноэкранной рекламы
+                vkBridge.send('VKWebAppShowFullscreenAd', {})
+                    .then(data => {
+                        if (data.result) {
+                            // Реклама показана успешно — даём вторую попытку
+                            hasUsedRetry = true;
+                            startQuiz('knowledge');
+                        } else {
+                            alert('Реклама не была показана полностью. Попробуйте ещё раз.');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Ad error:', error);
+                        alert('Не удалось показать рекламу. Вторая попытка временно недоступна.');
+                    });
+            } catch (error) {
+                console.error('Ad request error:', error);
+                alert('Ошибка при запросе рекламы.');
+            }
+        }
+
+        function shareResult() {
+            playSound('click');
+            const text = `🏹 Голодные игры · Викторина\n${document.getElementById('resultTitle').textContent}\n${document.getElementById('resultDesc').textContent.substring(0, 100)}...\n— ShuMi`;
+            
+            if (vkBridgeInitialized) {
+                try {
+                    vkBridge.send('VKWebAppShare', {
+                        link: window.location.href,
+                        description: text
+                    }).then(data => {
+                        console.log('Shared successfully:', data);
+                    }).catch(error => {
+                        console.log('Share cancelled or failed:', error);
+                        fallbackShare(text);
+                    });
+                } catch (error) {
+                    fallbackShare(text);
+                }
+            } else {
+                fallbackShare(text);
+            }
+        }
+
+        function fallbackShare(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.querySelector('.btn-primary');
+                const original = btn.textContent;
+                btn.textContent = 'Скопировано в буфер!';
+                setTimeout(() => btn.textContent = original, 2000);
+            }).catch(() => {
+                alert('Не удалось скопировать. Сделайте скриншот результата!');
+            });
+        }
+
+        function goToMenu() {
+            playSound('click');
+            showScreen('menuScreen');
+        }
+
+        // Аудио система
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) {
+                initAudio();
+                playSound('click');
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || !audioContext) return;
+            
+            const now = audioContext.currentTime;
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            switch(type) {
+                case 'click':
+                    oscillator.frequency.setValueAtTime(800, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(400, now + 0.1);
+                    gainNode.gain.setValueAtTime(0.1, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.1);
+                    break;
+                case 'correct':
+                    oscillator.frequency.setValueAtTime(523.25, now);
+                    gainNode.gain.setValueAtTime(0.1, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.3);
+                    setTimeout(() => {
+                        const osc2 = audioContext.createOscillator();
+                        const gain2 = audioContext.createGain();
+                        osc2.connect(gain2);
+                        gain2.connect(audioContext.destination);
+                        osc2.frequency.setValueAtTime(659.25, audioContext.currentTime);
+                        gain2.gain.setValueAtTime(0.1, audioContext.currentTime);
+                        gain2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                        osc2.start(audioContext.currentTime);
+                        osc2.stop(audioContext.currentTime + 0.3);
+                    }, 100);
+                    break;
+                case 'wrong':
+                    oscillator.frequency.setValueAtTime(200, now);
+                    oscillator.frequency.linearRampToValueAtTime(150, now + 0.3);
+                    gainNode.gain.setValueAtTime(0.1, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.3);
+                    break;
+                case 'finish':
+                    [523.25, 659.25, 783.99].forEach((freq, i) => {
+                        setTimeout(() => {
+                            const osc = audioContext.createOscillator();
+                            const gain = audioContext.createGain();
+                            osc.connect(gain);
+                            gain.connect(audioContext.destination);
+                            osc.frequency.value = freq;
+                            gain.gain.setValueAtTime(0.1, audioContext.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+                            osc.start(audioContext.currentTime);
+                            osc.stop(audioContext.currentTime + 0.4);
+                        }, i * 150);
+                    });
+                    break;
+            }
+        }
+    </script>
 </body>
 </html>
