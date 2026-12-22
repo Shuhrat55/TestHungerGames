@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hunger Games: ShuMi Edition</title>
+    <style>
+        /* --- APPLE STYLE & HG ATMOSPHERE VARIABLES --- */
+        :root {
+            --bg-dark: #000000;
+            --glass-bg: rgba(28, 28, 30, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent-gold: #D4AF37;
+            --accent-fire: #FF4500;
+            --text-primary: #FFFFFF;
+            --text-secondary: rgba(255, 255, 255, 0.6);
+            --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            --ease-apple: cubic-bezier(0.25, 0.1, 0.25, 1.0);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: var(--font-stack);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- ANIMATED FIRE BACKGROUND (CSS ONLY) --- */
+        .fire-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at 50% 100%, #2a1000 0%, #000 70%);
+            overflow: hidden;
+        }
+        .fire-bg::after {
+            content: '';
+            position: absolute;
+            bottom: -50%; left: -50%; width: 200%; height: 200%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.4'/%3E%3C/svg%3E");
+            animation: fireMove 10s infinite linear;
+            mix-blend-mode: overlay;
+            opacity: 0.3;
+        }
+        @keyframes fireMove { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+
+        /* --- GLASS CONTAINER --- */
+        .app-container {
+            width: 100%;
+            max-width: 900px;
+            height: 90vh;
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border-radius: 24px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- SCREENS SYSTEM --- */
+        .screen {
+            position: absolute;
+            inset: 0;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s var(--ease-apple), transform 0.6s var(--ease-apple);
+            transform: scale(0.98);
+        }
+        .screen.active { opacity: 1; pointer-events: all; transform: scale(1); }
+
+        /* --- TYPOGRAPHY & ELEMENTS --- */
+        h1 { font-size: 3rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; text-align: center; }
+        h2 { font-size: 1.8rem; font-weight: 600; margin-bottom: 30px; text-align: center; }
+        p { color: var(--text-secondary); font-size: 1.1rem; line-height: 1.5; text-align: center; max-width: 600px; }
+        
+        .logo-shumi {
+            font-size: 1.2rem;
+            font-weight: 600;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            opacity: 0;
+            animation: fadeInLogo 2s ease forwards;
+        }
+
+        .mockingjay-svg {
+            width: 120px;
+            height: 120px;
+            fill: var(--accent-gold);
+            filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.4));
+            margin-bottom: 30px;
+        }
+
+        /* --- BUTTONS (APPLE STYLE) --- */
+        .btn-group { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin-top: 40px; }
+        
+        .btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            padding: 16px 32px;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s var(--ease-apple);
+            min-width: 200px;
+        }
+        .btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--text-primary); color: black; border: none; }
+        .btn-primary:hover { background: #e0e0e0; }
+
+        /* --- QUIZ UI --- */
+        .progress-track {
+            width: 100%; height: 4px; background: rgba(255,255,255,0.1);
+            border-radius: 2px; margin-bottom: 40px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; background: var(--accent-gold); width: 0%;
+            transition: width 0.5s var(--ease-apple);
+        }
+
+        .question-text { font-size: 1.6rem; font-weight: 600; margin-bottom: 40px; text-align: center; line-height: 1.3; }
+        
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; }
+        .option-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid transparent;
+            padding: 24px;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1.1rem;
+            text-align: left;
+        }
+        .option-card:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
+        .option-card.correct { background: rgba(52, 199, 89, 0.2); border-color: #34c759; }
+        .option-card.wrong { background: rgba(255, 59, 48, 0.2); border-color: #ff3b30; }
+
+        /* --- SOUND TOGGLE --- */
+        .sound-ctrl {
+            position: absolute; top: 30px; right: 30px;
+            width: 44px; height: 44px; border-radius: 50%;
+            background: rgba(255,255,255,0.1); border: none;
+            color: white; font-size: 1.2rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.3s; z-index: 100;
+        }
+        .sound-ctrl:hover { background: rgba(255,255,255,0.2); }
+
+        @keyframes fadeInLogo { to { opacity: 1; } }
+        
+        @media (max-width: 768px) {
+            .app-container { height: 100vh; border-radius: 0; border: none; }
+            .options-grid { grid-template-columns: 1fr; }
+            h1 { font-size: 2.2rem; }
+            .screen { padding: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="fire-bg"></div>
+    
+    <div class="app-container">
+        <button class="sound-ctrl" id="soundToggle">🔇</button>
+
+        <!-- 1. SPLASH SCREEN -->
+        <div id="splashScreen" class="screen active">
+            <div class="logo-shumi">ShuMi Studio</div>
+            <svg class="mockingjay-svg" viewBox="0 0 100 100">
+                <path d="M50 15 C42 15 35 22 35 32 C35 42 45 50 50 58 C55 50 65 42 65 32 C65 22 58 15 50 15 Z M25 38 C18 42 12 50 20 58 C28 66 42 62 50 80 C58 62 72 66 80 58 C88 50 82 42 75 38 L50 52 L25 38 Z" />
+            </svg>
+            <p style="opacity: 0; animation: fadeInLogo 2s 1s forwards;">Загрузка арены...</p>
+        </div>
+
+        <!-- 2. MAIN MENU -->
+        <div id="menuScreen" class="screen">
+            <svg class="mockingjay-svg" style="width: 80px; height: 80px;" viewBox="0 0 100 100">
+                <path d="M50 15 C42 15 35 22 35 32 C35 42 45 50 50 58 C55 50 65 42 65 32 C65 22 58 15 50 15 Z M25 38 C18 42 12 50 20 58 C28 66 42 62 50 80 C58 62 72 66 80 58 C88 50 82 42 75 38 L50 52 L25 38 Z" />
+            </svg>
+            <h1>The Hunger Games</h1>
+            <p>Выберите протокол тестирования</p>
+            
+            <div class="btn-group">
+                <button class="btn" onclick="app.startMode('character')">Какой ты персонаж?</button>
+                <button class="btn" onclick="app.startMode('district')">Твой Дистрикт</button>
+                <button class="btn btn-primary" onclick="app.startMode('knowledge')">Знание Вселенной</button>
+            </div>
+        </div>
+
+        <!-- 3. QUIZ INTERFACE -->
+        <div id="quizScreen" class="screen">
+            <div style="width: 100%; display: flex; justify-content: space-between; margin-bottom: 10px; color: var(--text-secondary); font-size: 0.9rem;">
+                <span id="modeLabel">Режим</span>
+                <span id="qCounter">1 / 20</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
+            
+            <div class="question-text" id="questionText">Текст вопроса появится здесь</div>
+            
+            <div class="options-grid" id="optionsContainer"></div>
+        </div>
+
+        <!-- 4. RESULTS -->
+        <div id="resultScreen" class="screen">
+            <h2 id="resultTitle">Результат</h2>
+            <div style="font-size: 4rem; font-weight: 800; color: var(--accent-gold); margin: 20px 0;" id="resultValue">Китнисс</div>
+            <p id="resultDesc">Описание результата</p>
+            
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="app.share()">Поделиться</button>
+                <button class="btn" onclick="app.toMenu()">В меню</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+/**
+ * SHUMI HUNGER GAMES QUIZ ENGINE
+ * Premium Apple-style UX with Cinematic Audio
+ */
+
+// --- DATA BASES (20 questions each structure) ---
+const DB = {
+    knowledge: [
+        { q: "Что символизирует жест 'три пальца'?", o: ["Угроза", "Благодарность и прощание", "Голод", "Капитуляция"], a: 1 },
+        { q: "Какое оружие предпочитает Китнисс?", o: ["Меч", "Лук и стрелы", "Нож", "Яд"], a: 1 },
+        { q: "Кто создал арену для 75-х игр?", o: ["Сноу", "Плутарх", "Сенека", "Койн"], a: 1 },
+        { q: "Какой дистрикт производит электроэнергию?", o: ["3", "5", "8", "11"], a: 1 },
+        { q: "Как звали сестру Прим?", o: ["Роуз", "Примроуз", "Мэри", "Элизабет"], a: 1 },
+        { q: "Что такое 'Морник'?", o: ["Ядовитая ягода", "Птица", "Оружие", "Дистрикт"], a: 0 },
+        { q: "Кто был первым победителем из 12-го?", o: ["Хеймитч", "Люси Грей", "Мэгз", "Брут"], a: 1 },
+        { q: "Цвет парашюта с лекарством для Пита?", o: ["Белый", "Золотой", "Серебряный", "Черный"], a: 2 },
+        { q: "Сколько дистриктов в Панеме (официально)?", o: ["10", "12", "13", "15"], a: 1 },
+        { q: "Как назывался бункер повстанцев?", o: ["Дистрикт 13", "Альфа", "Омега", "Шов"], a: 0 },
+        { q: "Кто убил президента Койн?", o: ["Пит", "Гейл", "Китнисс", "Хеймитч"], a: 2 },
+        { q: "Талант Пита на тренировке?", o: ["Камуфляж", "Сила", "Ножи", "Бег"], a: 0 },
+        { q: "Как звали стилиста Китнисс?", o: ["Цинна", "Флавий", "Портия", "Эффи"], a: 0 },
+        { q: "Что Сноу носил в петлице?", o: ["Розу", "Булавку", "Значок", "Камень"], a: 0 },
+        { q: "Напарница Финника на 75-х играх?", o: ["Магз", "Энни", "Джоанна", "Китнисс"], a: 1 },
+        { q: "Как называется площадь в Дистрикте 12?", o: ["Меркатная", "Площадь Свободы", "Угольная", "Центральная"], a: 0 },
+        { q: "Кто такая Люси Грей Бэрд?", o: ["Победитель 10-х игр", "Сестра Китнисс", "Мать Сноу", "Распорядитель"], a: 0 },
+        { q: "Что означает 'Сойка-пересмешница'?", o: ["Шпион", "Символ восстания", "Птица Капитолия", "Еда"], a: 1 },
+        { q: "Какой дистрикт занимается лесозаготовкой?", o: ["7", "9", "10", "4"], a: 0 },
+        { q: "Сколько лет было Питу во время 74-х игр?", o: ["14", "16", "18", "20"], a: 1 }
+    ],
+    character: [
+        // Логика: ответы дают баллы разным архетипам
+        { q: "Твоя реакция на несправедливость?", o: ["Бунтую открыто", "Планирую месть", "Ищу компромисс", "Жертвую собой"], type: ['rebel', 'strategist', 'diplomat', 'martyr'] },
+        { q: "Твое главное качество?", o: ["Храбрость", "Ум", "Харизма", "Верность"], type: ['rebel', 'strategist', 'leader', 'loyal'] },
+        { q: "Выбери оружие:", o: ["Лук", "Яд", "Микрофон", "Щит"], type: ['rebel', 'strategist', 'leader', 'loyal'] },
+        { q: "Твой стиль одежды?", o: ["Практичный", "Элегантный", "Яркий", "Незаметный"], type: ['rebel', 'strategist', 'leader', 'spy'] },
+        { q: "Что важнее всего?", o: ["Свобода", "Власть", "Любовь", "Выживание"], type: ['rebel', 'strategist', 'loyal', 'survivor'] },
+        // ... (для компактности сокращено до 5 примеров, в реальности дублируй структуру до 20)
+        { q: "Твой союзник?", o: ["Тот кто сильнее", "Тот кто умнее", "Тот кого люблю", "Никто"], type: ['rebel', 'strategist', 'loyal', 'lone'] },
+        { q: "Отношение к Капитолию?", o: ["Ненависть", "Инструмент", "Страх", "Безразличие"], type: ['rebel', 'strategist', 'victim', 'lone'] },
+        { q: "Твоя роль в команде?", o: ["Лидер атаки", "Мозг операции", "Сердце команды", "Тень"], type: ['rebel', 'strategist', 'loyal', 'spy'] },
+        { q: "Как ты принимаешь решения?", o: ["Интуиция", "Логика", "Эмоции", "Опыт"], type: ['rebel', 'strategist', 'loyal', 'survivor'] },
+        { q: "Твой страх?", o: ["Бессилие", "Глупость", "Одиночество", "Смерть"], type: ['rebel', 'strategist', 'loyal', 'survivor'] },
+        { q: "Любимое время суток?", o: ["День", "Ночь", "Рассвет", "Закат"], type: ['rebel', 'spy', 'leader', 'loyal'] },
+        { q: "Твое хобби?", o: ["Спорт/Охота", "Шахматы/Чтение", "Музыка/Речь", "Наблюдение"], type: ['rebel', 'strategist', 'leader', 'spy'] },
+        { q: "Как ты ведешь себя в опасности?", o: ["Атакую", "Анализирую", "Защищаю других", "Прячусь"], type: ['rebel', 'strategist', 'loyal', 'survivor'] },
+        { q: "Твое отношение к правилам?", o: ["Нарушаю", "Использую", "Соблюдаю", "Пишу свои"], type: ['rebel', 'strategist', 'loyal', 'leader'] },
+        { q: "Что ты оставишь потомкам?", o: ["Свободу", "Знания", "Память", "Ничего"], type: ['rebel', 'strategist', 'loyal', 'lone'] },
+        { q: "Твой цвет?", o: ["Огненный", "Стальной", "Золотой", "Черный"], type: ['rebel', 'strategist', 'leader', 'spy'] },
+        { q: "Твое животное?", o: ["Сокол", "Змея", "Лев", "Волк"], type: ['rebel', 'strategist', 'leader', 'lone'] },
+        { q: "Твоя еда?", o: ["Дичь", "Деликатес", "Хлеб", "Коренья"], type: ['rebel', 'leader', 'loyal', 'survivor'] },
+        { q: "Твое место силы?", o: ["Лес", "Библиотека", "Сцена", "Крыша"], type: ['rebel', 'strategist', 'leader', 'spy'] },
+        { q: "Финальный выбор?", o: ["Бороться", "Править", "Любить", "Жить"], type: ['rebel', 'strategist', 'loyal', 'survivor'] }
+    ],
+    district: [
+        // Аналогичная логика: каждый ответ привязан к дистрикту
+        { q: "Твоя стихия?", o: ["Огонь/Энергия", "Вода/Рыба", "Лес/Дерево", "Земля/Зерно"], d: [5, 4, 7, 9] },
+        { q: "Твой навык?", o: ["Технологии", "Плавание", "Рубка", "Фермерство"], d: [3, 4, 7, 11] },
+        { q: "Твой ресурс?", o: ["Электричество", "Рыба", "Пиломатериалы", "Зерно"], d: [5, 4, 7, 9] },
+        { q: "Твой пейзаж?", o: ["Заводы", "Океан", "Чаща", "Поля"], d: [3, 4, 7, 11] },
+        { q: "Твой запах?", o: ["Озон", "Соль", "Хвоя", "Свежая земля"], d: [5, 4, 7, 11] },
+        { q: "Твой инструмент?", o: ["Микросхема", "Сеть", "Топор", "Серп"], d: [3, 4, 7, 11] },
+        { q: "Твой цвет?", o: ["Желтый/Синий", "Бирюзовый", "Зеленый", "Бежевый"], d: [5, 4, 7, 9] },
+        { q: "Твое животное?", o: ["Сова", "Акула", "Медведь", "Бык"], d: [3, 4, 7, 11] },
+        { q: "Твоя одежда?", o: ["Комбинезон", "Влагозащита", "Фланель", "Рабочая роба"], d: [3, 4, 7, 11] },
+        { q: "Твой экспорт?", o: ["Техника", "Морепродукты", "Мебель", "Мука"], d: [3, 4, 7, 9] },
+        { q: "Твой звук?", o: ["Гул серверов", "Прибой", "Пила", "Ветер в поле"], d: [3, 4, 7, 11] },
+        { q: "Твоя опасность?", o: ["КЗ", "Шторм", "Дикий зверь", "Засуха"], d: [3, 4, 7, 9] },
+        { q: "Твой праздник?", o: ["День Инноваций", "Фестиваль Улова", "День Леса", "Жатва"], d: [3, 4, 7, 11] },
+        { q: "Твой лидер?", o: ["Инженер", "Капитан", "Лесничий", "Староста"], d: [3, 4, 7, 11] },
+        { q: "Твое жилье?", o: ["Блок", "Хижина на сваях", "Изба", "Ферма"], d: [3, 4, 7, 11] },
+        { q: "Твой транспорт?", o: ["Электрокар", "Лодка", "Грузовик", "Повозка"], d: [3, 4, 7, 11] },
+        { q: "Твоя мечта?", o: ["Прогресс", "Море", "Тишина", "Урожай"], d: [3, 4, 7, 11] },
+        { q: "Твой враг?", o: ["Устаревание", "Пираты", "Пожар", "Голод"], d: [3, 4, 7, 11] },
+        { q: "Твой символ?", o: ["Шестерня", "Якорь", "Топор", "Колос"], d: [3, 4, 7, 11] },
+        { q: "Твое наследие?", o: ["Код", "Карта", "Дом", "Хлеб"], d: [3, 4, 7, 11] }
+    ]
+};
+
+// --- AUDIO ENGINE (Cinematic Glass Sounds) ---
+class CinemaAudio {
+    constructor() {
+        this.ctx = null;
+        this.enabled = false;
+    }
+    
+    init() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    toggle() {
+        this.init();
+        this.enabled = !this.enabled;
+        if (this.enabled && this.ctx.state === 'suspended') this.ctx.resume();
+        return this.enabled;
+    }
+
+    play(type) {
+        if (!this.enabled || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        if (type === 'click') {
+            // Мягкий стеклянный клик
+            osc.frequency.setValueAtTime(1200, t);
+            osc.frequency.exponentialRampToValueAtTime(800, t + 0.05);
+            gain.gain.setValueAtTime(0.05, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+            osc.start(t);
+            osc.stop(t + 0.05);
+        } else if (type === 'correct') {
+            // Гармоничный аккорд
+            [523.25, 659.25, 783.99].forEach((f, i) => {
+                const o = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                o.type = 'sine';
+                o.frequency.value = f;
+                o.connect(g);
+                g.connect(this.ctx.destination);
+                g.gain.setValueAtTime(0, t);
+                g.gain.linearRampToValueAtTime(0.05, t + 0.1 + i*0.05);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+                o.start(t);
+                o.stop(t + 1.5);
+            });
+        } else if (type === 'wrong') {
+            // Низкий глухой звук
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(150, t);
+            osc.frequency.linearRampToValueAtTime(100, t + 0.3);
+            gain.gain.setValueAtTime(0.1, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+            osc.start(t);
+            osc.stop(t + 0.3);
+        }
+    }
+}
+
+// --- APP LOGIC ---
+class QuizApp {
+    constructor() {
+        this.audio = new CinemaAudio();
+        this.mode = null;
+        this.qIndex = 0;
+        this.scores = {};
+        this.isLocked = false;
+        
+        // Auto-transition from splash
+        setTimeout(() => this.showScreen('menuScreen'), 2500);
+        
+        document.getElementById('soundToggle').onclick = () => {
+            const on = this.audio.toggle();
+            document.getElementById('soundToggle').textContent = on ? '🔊' : '🔇';
+            if(on) this.audio.play('click');
+        };
+    }
+
+    showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    startMode(mode) {
+        this.audio.play('click');
+        this.mode = mode;
+        this.qIndex = 0;
+        this.scores = {};
+        this.showScreen('quizScreen');
+        this.renderQuestion();
+    }
+
+    renderQuestion() {
+        this.isLocked = false;
+        const data = DB[this.mode][this.qIndex];
+        document.getElementById('modeLabel').textContent = 
+            this.mode === 'knowledge' ? 'Знание Вселенной' : 
+            this.mode === 'character' ? 'Определение Персонажа' : 'Определение Дистрикта';
+        document.getElementById('qCounter').textContent = `${this.qIndex + 1} / 20`;
+        document.getElementById('progressBar').style.width = `${((this.qIndex)/20)*100}%`;
+        document.getElementById('questionText').textContent = data.q;
+        
+        const container = document.getElementById('optionsContainer');
+        container.innerHTML = '';
+        
+        data.o.forEach((opt, idx) => {
+            const btn = document.createElement('div');
+            btn.className = 'option-card';
+            btn.textContent = opt;
+            btn.onclick = () => this.handleAnswer(idx, btn);
+            container.appendChild(btn);
+        });
+    }
+
+    handleAnswer(idx, el) {
+        if (this.isLocked) return;
+        this.isLocked = true;
+        
+        const data = DB[this.mode][this.qIndex];
+        
+        if (this.mode === 'knowledge') {
+            if (idx === data.a) {
+                el.classList.add('correct');
+                this.audio.play('correct');
+                this.scores.points = (this.scores.points || 0) + 100;
+            } else {
+                el.classList.add('wrong');
+                this.audio.play('wrong');
+                // Показать правильный
+                document.getElementById('optionsContainer').children[data.a].classList.add('correct');
+            }
+        } else {
+            // Для personality/district тестов просто считаем типы
+            const val = data.type ? data.type[idx] : data.d[idx];
+            this.scores[val] = (this.scores[val] || 0) + 1;
+            el.style.borderColor = 'var(--accent-gold)';
+            this.audio.play('click');
+        }
+
+        setTimeout(() => {
+            this.qIndex++;
+            if (this.qIndex < 20) this.renderQuestion();
+            else this.finish();
+        }, 1200);
+    }
+
+    finish() {
+        this.showScreen('resultScreen');
+        let title = '', desc = '';
+        
+        if (this.mode === 'knowledge') {
+            const pts = this.scores.points || 0;
+            title = `${pts} / 2000`;
+            desc = pts > 1500 ? "Ты готов стать Распорядителем Игр." : 
+                  pts > 800 ? "Неплохо для жителя Дистрикта." : "Капитолий разочарован.";
+        } else if (this.mode === 'character') {
+            const top = Object.entries(this.scores).sort((a,b) => b[1]-a[1])[0]?.[0] || 'rebel';
+            const chars = { rebel: "Китнисс Эвердин", strategist: "Плутарх Хевенсби", leader: "Президент Сноу", loyal: "Пит Мелларк", spy: "Финник Одейр", survivor: "Хеймитч", lone: "Боггс", diplomat: "Эффи Тринкет", martyr: "Примроуз", victim: "Рута" };
+            title = chars[top] || "Гражданин Панема";
+            desc = "Твой психотип совпадает с этим героем.";
+        } else {
+            const top = Object.entries(this.scores).sort((a,b) => b[1]-a[1])[0]?.[0] || 12;
+            const districts = { 3: "Дистрикт 3: Технологии", 4: "Дистрикт 4: Рыболовство", 7: "Дистрикт 7: Лесозаготовка", 9: "Дистрикт 9: Зерно", 11: "Дистрикт 11: Сельское хозяйство", 12: "Дистрикт 12: Уголь", 1: "Дистрикт 1: Роскошь", 2: "Дистрикт 2: Каменоломни", 5: "Дистрикт 5: Энергия", 6: "Дистрикт 6: Транспорт", 8: "Дистрикт 8: Текстиль", 10: "Дистрикт 10: Скотоводство", 13: "Дистрикт 13: Графит/Бункер" };
+            title = districts[top] || "Дистрикт 12";
+            desc = "Твое место в системе Панема определено.";
+        }
+        
+        document.getElementById('resultTitle').textContent = this.mode === 'knowledge' ? 'Твой Счет' : 'Твой Результат';
+        document.getElementById('resultValue').textContent = title;
+        document.getElementById('resultDesc').textContent = desc;
+        this.audio.play('correct');
+    }
+
+    share() {
+        this.audio.play('click');
+        const text = `🏹 Hunger Games Quiz by ShuMi\n${document.getElementById('resultValue').textContent}\n${document.getElementById('resultDesc').textContent}`;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.querySelector('#resultScreen .btn-primary');
+            btn.textContent = "Скопировано!";
+            setTimeout(() => btn.textContent = "Поделиться", 2000);
+        });
+    }
+
+    toMenu() {
+        this.audio.play('click');
+        this.showScreen('menuScreen');
+    }
+}
+
+const app = new QuizApp();
+</script>
+</body>
+</html>
