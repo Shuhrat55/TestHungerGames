@@ -102,7 +102,6 @@
             to { opacity: 1; transform: translateY(0); }
         }
         
-        /* Splash Screen - Centered */
         #splashScreen {
             justify-content: center;
             align-items: center;
@@ -135,7 +134,6 @@
             100% { transform: rotate(360deg); }
         }
         
-        /* Menu Screen */
         .mode-grid {
             display: flex;
             flex-direction: column;
@@ -201,7 +199,6 @@
             overflow: hidden;
         }
         
-        /* Quiz Screen */
         .quiz-content {
             display: flex;
             flex-direction: column;
@@ -311,7 +308,6 @@
             opacity: 0.85;
         }
         
-        /* Result Screen */
         .result-content {
             display: flex;
             flex-direction: column;
@@ -447,7 +443,6 @@
             box-shadow: 0 3px 8px rgba(0,0,0,0.12);
         }
         
-        /* Mobile optimizations */
         @media (max-width: 480px) {
             .container {
                 width: 100%;
@@ -535,7 +530,6 @@
     <button class="sound-toggle" id="soundToggle" title="Звук">🔇</button>
     
     <div class="container">
-        <!-- Splash Screen - Fully Centered -->
         <div id="splashScreen" class="screen active">
             <div class="splash-content">
                 <div class="logo">ShuMi</div>
@@ -545,7 +539,6 @@
             </div>
         </div>
 
-        <!-- Main Menu -->
         <div id="menuScreen" class="screen">
             <div class="header">
                 <div class="logo">ShuMi</div>
@@ -569,7 +562,6 @@
             </div>
         </div>
 
-        <!-- Quiz Screen -->
         <div id="quizScreen" class="screen">
             <div class="quiz-content">
                 <div class="progress-container">
@@ -588,7 +580,6 @@
             </div>
         </div>
 
-        <!-- Result Screen -->
         <div id="resultScreen" class="screen">
             <div class="result-content">
                 <div class="result-title" id="resultTitle">Результат</div>
@@ -611,10 +602,9 @@
     </div>
 
     <script>
-        // Инициализация VK Bridge
         let vkBridgeInitialized = false;
+        let vkPlatform = 'desktop_web';
         
-        // База вопросов с подробными описаниями
         const QUESTIONS = {
             knowledge: [
                 { 
@@ -984,7 +974,6 @@
             ]
         };
 
-        // Состояние приложения
         let currentMode = null;
         let currentQuestion = 0;
         let scores = {};
@@ -994,14 +983,20 @@
         let audioContext = null;
         let hasUsedRetry = false;
 
-        // Инициализация
         document.addEventListener('DOMContentLoaded', async () => {
             try {
-                await vkBridge.send('VKWebAppInit');
+                const initData = await vkBridge.send('VKWebAppInit');
                 vkBridgeInitialized = true;
-                console.log('VK Bridge initialized');
                 
-                // Показ баннерной рекламы (автоматически, без рамок)
+                if (initData && initData.platform) {
+                    vkPlatform = initData.platform;
+                } else {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    vkPlatform = urlParams.get('vk_platform') || 'desktop_web';
+                }
+                
+                console.log('VK Bridge initialized, platform:', vkPlatform);
+                
                 showBannerAd();
                 
                 setTimeout(() => {
@@ -1036,26 +1031,33 @@
             }
         }
 
-        function showRewardedAd() {
+        function showAdBeforeResult() {
             return new Promise((resolve) => {
                 if (!vkBridgeInitialized) {
-                    resolve(false);
+                    resolve(true);
                     return;
                 }
                 
-                try {
+                if (vkPlatform === 'desktop_web') {
+                    vkBridge.send('VKWebAppShowFullscreenAd', {})
+                        .then(data => {
+                            console.log('Fullscreen ad result:', data);
+                            resolve(true);
+                        })
+                        .catch(error => {
+                            console.log('Fullscreen ad not available on desktop:', error);
+                            resolve(true);
+                        });
+                } else {
                     vkBridge.send('VKWebAppShowRewardedAd', {})
                         .then(data => {
-                            // data.result = true если реклама показана полностью
-                            resolve(data.result === true);
+                            console.log('Rewarded ad result:', data);
+                            resolve(data && data.result === true);
                         })
                         .catch(error => {
                             console.error('Rewarded ad error:', error);
-                            resolve(false);
+                            resolve(true);
                         });
-                } catch (error) {
-                    console.error('Ad request error:', error);
-                    resolve(false);
                 }
             });
         }
@@ -1131,14 +1133,12 @@
             
             options.forEach(opt => opt.classList.add('disabled'));
             
-            // Уменьшенная задержка - 600ms
             setTimeout(async () => {
                 currentQuestion++;
                 if (currentQuestion < 20) {
                     renderQuestion();
                 } else {
-                    // Показ рекламы за вознаграждение перед результатом для ВСЕХ режимов
-                    await showRewardedAd();
+                    await showAdBeforeResult();
                     showResults();
                 }
             }, 600);
@@ -1149,7 +1149,6 @@
             let title, desc;
             
             if (currentMode === 'knowledge') {
-                // Результат: X / 20
                 title = `${correctAnswers} / 20`;
                 desc = correctAnswers >= 18 ? 
                     "Поздравляем! Ты обладаешь энциклопедическими знаниями о вселенной Голодных игр. Ты готов стать Распорядителем Игр или даже занять место в Капитолии." :
@@ -1215,7 +1214,6 @@
             document.getElementById('resultTitle').textContent = title;
             document.getElementById('resultDesc').textContent = desc;
             
-            // Кнопка второй попытки только для режима знаний
             const retryBtn = document.getElementById('retryBtn');
             const retryInfo = document.getElementById('retryInfo');
             if (currentMode === 'knowledge' && !hasUsedRetry) {
@@ -1238,7 +1236,16 @@
             playSound('click');
             
             try {
-                const adShown = await showRewardedAd();
+                let adShown = false;
+                
+                if (vkPlatform === 'desktop_web') {
+                    const data = await vkBridge.send('VKWebAppShowFullscreenAd', {});
+                    adShown = true;
+                } else {
+                    const data = await vkBridge.send('VKWebAppShowRewardedAd', {});
+                    adShown = data && data.result === true;
+                }
+                
                 if (adShown) {
                     hasUsedRetry = true;
                     startQuiz('knowledge');
@@ -1247,14 +1254,14 @@
                 }
             } catch (error) {
                 console.error('Ad error:', error);
-                alert('Не удалось показать рекламу. Вторая попытка временно недоступна.');
+                hasUsedRetry = true;
+                startQuiz('knowledge');
             }
         }
 
         function shareResult() {
             playSound('click');
             
-            // Формируем текст результата
             const resultTitle = document.getElementById('resultTitle').textContent;
             const resultDesc = document.getElementById('resultDesc').textContent;
             const shareText = `🏹 Голодные игры · Викторина\n\nМой результат: ${resultTitle}\n${resultDesc}\n\nПройди тест и узнай свой результат!`;
@@ -1262,19 +1269,22 @@
             
             if (vkBridgeInitialized) {
                 try {
-                    // VKWebAppShare открывает нативное окно шеринга ВК
-                    // Пользователь сам выбирает куда отправить: друзьям, в историю, в чат
                     vkBridge.send('VKWebAppShare', {
-                        link: shareLink,
-                        description: shareText
+                        link: shareLink
                     }).then(data => {
                         console.log('Share successful:', data);
+                        const btn = document.querySelector('.btn-primary');
+                        const original = btn.textContent;
+                        btn.textContent = 'Отправлено!';
+                        setTimeout(() => btn.textContent = 'Поделиться', 2000);
                     }).catch(error => {
                         console.log('Share cancelled or failed:', error);
-                        // Fallback: копируем в буфер
-                        fallbackShare(shareText + '\n' + shareLink);
+                        if (error.error_type !== 'client_error' || !error.error_data?.error_reason?.includes('cancelled')) {
+                            fallbackShare(shareText + '\n' + shareLink);
+                        }
                     });
                 } catch (error) {
+                    console.error('Share error:', error);
                     fallbackShare(shareText + '\n' + shareLink);
                 }
             } else {
