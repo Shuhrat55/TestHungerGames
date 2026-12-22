@@ -564,7 +564,7 @@
                 </div>
                 <div class="mode-btn" onclick="startQuiz('knowledge')">
                     <h3>Знание Вселенной</h3>
-                    <p>Проверь свою память о вселенной Голодных игр. 20 вопросов по книгам Сьюзен Коллинз и фильмам франшизы. Охватывает детали от первых игр до событий "Баллады о змеях и певчих птицах". После завершения доступна вторая попытка через просмотр рекламы.</p>
+                    <p>Проверь свою память о вселенной Голодных игр. 20 вопросов по книгам Сьюзен Коллинз и фильмам франшизы. После завершения доступна вторая попытка через просмотр рекламы за вознаграждение.</p>
                 </div>
             </div>
         </div>
@@ -596,7 +596,7 @@
                 
                 <div class="retry-info" id="retryInfo" style="display: none;">
                     <strong>Вторая попытка доступна!</strong><br>
-                    Посмотри короткую рекламу и пройди тест заново, чтобы улучшить свой результат.
+                    Посмотри рекламу за вознаграждение и пройди тест заново, чтобы улучшить свой результат.
                 </div>
                 
                 <div class="btn-group">
@@ -613,7 +613,6 @@
     <script>
         // Инициализация VK Bridge
         let vkBridgeInitialized = false;
-        let retryAvailable = false;
         
         // База вопросов с подробными описаниями
         const QUESTIONS = {
@@ -989,6 +988,7 @@
         let currentMode = null;
         let currentQuestion = 0;
         let scores = {};
+        let correctAnswers = 0;
         let isAnswering = false;
         let soundEnabled = false;
         let audioContext = null;
@@ -1036,7 +1036,7 @@
             }
         }
 
-        function showInterstitialAd() {
+        function showRewardedAd() {
             return new Promise((resolve) => {
                 if (!vkBridgeInitialized) {
                     resolve(false);
@@ -1044,12 +1044,13 @@
                 }
                 
                 try {
-                    vkBridge.send('VKWebAppShowFullscreenAd', {})
+                    vkBridge.send('VKWebAppShowRewardedAd', {})
                         .then(data => {
+                            // data.result = true если реклама показана полностью
                             resolve(data.result === true);
                         })
                         .catch(error => {
-                            console.error('Interstitial ad error:', error);
+                            console.error('Rewarded ad error:', error);
                             resolve(false);
                         });
                 } catch (error) {
@@ -1064,8 +1065,8 @@
             currentMode = mode;
             currentQuestion = 0;
             scores = {};
+            correctAnswers = 0;
             hasUsedRetry = false;
-            retryAvailable = mode === 'knowledge';
             
             showScreen('quizScreen');
             renderQuestion();
@@ -1114,7 +1115,7 @@
                 if (selectedIndex === q.correct) {
                     element.classList.add('correct');
                     playSound('correct');
-                    scores.points = (scores.points || 0) + 100;
+                    correctAnswers++;
                 } else {
                     element.classList.add('wrong');
                     playSound('wrong');
@@ -1136,10 +1137,8 @@
                 if (currentQuestion < 20) {
                     renderQuestion();
                 } else {
-                    // Показ рекламы перед результатом для режима знаний
-                    if (currentMode === 'knowledge') {
-                        await showInterstitialAd();
-                    }
+                    // Показ рекламы за вознаграждение перед результатом для ВСЕХ режимов
+                    await showRewardedAd();
                     showResults();
                 }
             }, 600);
@@ -1150,15 +1149,15 @@
             let title, desc;
             
             if (currentMode === 'knowledge') {
-                const points = scores.points || 0;
-                title = `${points} / 2000 баллов`;
-                desc = points >= 1800 ? 
-                    "Поздравляем! Ты обладаешь энциклопедическими знаниями о вселенной Голодных игр. Ты готов стать Распорядителем Игр или даже занять место в Капитолии. Твои знания охватывают все детали от первых игр до событий приквела." :
-                    points >= 1200 ? 
-                    "Отличный результат! Ты хорошо знаешь вселенную Голодных игр. Ты помнишь ключевые события, персонажей и детали дистриктов. Немного больше внимания к деталям книг — и ты станешь настоящим экспертом." :
-                    points >= 600 ? 
-                    "Неплохой результат для обычного жителя Панема. Ты знаешь основы, но многие детали ускользают от твоей памяти. Перечитай книги или пересмотри фильмы — там много интересного!" :
-                    "Капитолий разочарован твоими знаниями. Похоже, ты не уделял достаточно внимания истории Панема. Но никогда не поздно начать изучать вселенную Голодных игр заново!";
+                // Результат: X / 20
+                title = `${correctAnswers} / 20`;
+                desc = correctAnswers >= 18 ? 
+                    "Поздравляем! Ты обладаешь энциклопедическими знаниями о вселенной Голодных игр. Ты готов стать Распорядителем Игр или даже занять место в Капитолии." :
+                    correctAnswers >= 14 ? 
+                    "Отличный результат! Ты хорошо знаешь вселенную Голодных игр. Немного больше внимания к деталям книг — и ты станешь настоящим экспертом." :
+                    correctAnswers >= 10 ? 
+                    "Неплохой результат для обычного жителя Панема. Ты знаешь основы, но многие детали ускользают от твоей памяти." :
+                    "Капитолий разочарован твоими знаниями. Но никогда не поздно начать изучать вселенную Голодных игр заново!";
             } else if (currentMode === 'character') {
                 const topType = Object.entries(scores).sort((a, b) => b[1] - a[1])[0]?.[0] || 'rebel';
                 const characters = {
@@ -1175,16 +1174,16 @@
                 };
                 title = characters[topType] || "Гражданин Панема";
                 desc = `Твой психотип совпадает с персонажем ${title}. ` +
-                    (topType === 'rebel' ? "Ты — бунтарь по натуре, готовый жертвовать собой ради справедливости. Твоя храбрость вдохновляет других на сопротивление." :
-                     topType === 'strategist' ? "Ты — мастер стратегии, который просчитывает ходы на несколько шагов вперёд. Твой ум — твоё главное оружие." :
-                     topType === 'leader' ? "Ты — прирождённый лидер, умеющий вести за собой массы. Твоя харизма и решимость делают тебя опасным противником." :
-                     topType === 'loyal' ? "Ты — воплощение верности и преданности. Для тебя нет ничего важнее защиты близких людей." :
-                     topType === 'spy' ? "Ты — мастер маскировки и скрытности. Ты знаешь, как использовать информацию в своих интересах." :
-                     topType === 'survivor' ? "Ты — выживший, который адаптируется к любым условиям. Твой инстинкт самосохранения невероятно развит." :
-                     topType === 'lone' ? "Ты — одиночка, который доверяет только себе. Твоя независимость — твоя сила и слабость одновременно." :
-                     topType === 'diplomat' ? "Ты — дипломат, умеющий находить компромиссы. Твоё обаяние открывает любые двери." :
-                     topType === 'martyr' ? "Ты — жертвенная натура, готовая отдать всё ради других. Твоя доброта — редкий дар в жестоком мире." :
-                     "Ты — жертва обстоятельств, но даже в этом есть своя сила. Твоя уязвимость делает тебя человечным.");
+                    (topType === 'rebel' ? "Ты — бунтарь по натуре, готовый жертвовать собой ради справедливости." :
+                     topType === 'strategist' ? "Ты — мастер стратегии, который просчитывает ходы на несколько шагов вперёд." :
+                     topType === 'leader' ? "Ты — прирождённый лидер, умеющий вести за собой массы." :
+                     topType === 'loyal' ? "Ты — воплощение верности и преданности. Для тебя нет ничего важнее защиты близких." :
+                     topType === 'spy' ? "Ты — мастер маскировки и скрытности. Ты знаешь, как использовать информацию." :
+                     topType === 'survivor' ? "Ты — выживший, который адаптируется к любым условиям." :
+                     topType === 'lone' ? "Ты — одиночка, который доверяет только себе." :
+                     topType === 'diplomat' ? "Ты — дипломат, умеющий находить компромиссы." :
+                     topType === 'martyr' ? "Ты — жертвенная натура, готовая отдать всё ради других." :
+                     "Ты — жертва обстоятельств, но даже в этом есть своя сила.");
             } else {
                 const topDistrict = Object.entries(scores).sort((a, b) => b[1] - a[1])[0]?.[0] || 12;
                 const districts = {
@@ -1204,18 +1203,19 @@
                 };
                 title = districts[topDistrict] || "Дистрикт 12";
                 desc = `Твоё место в системе Панема — ${title}. ` +
-                    (topDistrict == 3 ? "Ты рождён для работы с технологиями. Твои руки создают будущее, а ум решает сложные задачи." :
-                     topDistrict == 4 ? "Ты чувствуешь себя как рыба в воде в морской стихии. Твоя связь с океаном даёт тебе силу и свободу." :
-                     topDistrict == 7 ? "Ты — часть леса, понимаешь язык деревьев и знаешь секреты древесины. Твоя сила в создании." :
-                     topDistrict == 9 ? "Ты — кормилец Панема. Твои руки выращивают жизнь из земли, а твоё терпение не знает границ." :
-                     topDistrict == 11 ? "Ты знаешь каждый сантиметр земли и умеешь вырастить урожай даже в самых сложных условиях." :
-                     topDistrict == 12 ? "Ты — угольщик, знающий цену тяжёлому труду. Твоя стойкость и упорство делают тебя непобедимым." :
-                     "Ты нашёл своё место в системе Панема. Каждый дистрикт важен для общего функционирования государства.");
+                    (topDistrict == 3 ? "Ты рождён для работы с технологиями. Твои руки создают будущее." :
+                     topDistrict == 4 ? "Ты чувствуешь себя как рыба в воде в морской стихии." :
+                     topDistrict == 7 ? "Ты — часть леса, понимаешь язык деревьев и знаешь секреты древесины." :
+                     topDistrict == 9 ? "Ты — кормилец Панема. Твои руки выращивают жизнь из земли." :
+                     topDistrict == 11 ? "Ты знаешь каждый сантиметр земли и умеешь вырастить урожай." :
+                     topDistrict == 12 ? "Ты — угольщик, знающий цену тяжёлому труду." :
+                     "Ты нашёл своё место в системе Панема.");
             }
             
             document.getElementById('resultTitle').textContent = title;
             document.getElementById('resultDesc').textContent = desc;
             
+            // Кнопка второй попытки только для режима знаний
             const retryBtn = document.getElementById('retryBtn');
             const retryInfo = document.getElementById('retryInfo');
             if (currentMode === 'knowledge' && !hasUsedRetry) {
@@ -1238,7 +1238,7 @@
             playSound('click');
             
             try {
-                const adShown = await showInterstitialAd();
+                const adShown = await showRewardedAd();
                 if (adShown) {
                     hasUsedRetry = true;
                     startQuiz('knowledge');
@@ -1253,22 +1253,32 @@
 
         function shareResult() {
             playSound('click');
-            const text = `🏹 Голодные игры · Викторина\n${document.getElementById('resultTitle').textContent}\n${document.getElementById('resultDesc').textContent.substring(0, 100)}...\n— ShuMi`;
+            
+            // Формируем текст результата
+            const resultTitle = document.getElementById('resultTitle').textContent;
+            const resultDesc = document.getElementById('resultDesc').textContent;
+            const shareText = `🏹 Голодные игры · Викторина\n\nМой результат: ${resultTitle}\n${resultDesc}\n\nПройди тест и узнай свой результат!`;
+            const shareLink = 'https://vk.ru/app54988819';
             
             if (vkBridgeInitialized) {
                 try {
+                    // VKWebAppShare открывает нативное окно шеринга ВК
+                    // Пользователь сам выбирает куда отправить: друзьям, в историю, в чат
                     vkBridge.send('VKWebAppShare', {
-                        link: window.location.href,
-                        description: text
+                        link: shareLink,
+                        description: shareText
+                    }).then(data => {
+                        console.log('Share successful:', data);
                     }).catch(error => {
                         console.log('Share cancelled or failed:', error);
-                        fallbackShare(text);
+                        // Fallback: копируем в буфер
+                        fallbackShare(shareText + '\n' + shareLink);
                     });
                 } catch (error) {
-                    fallbackShare(text);
+                    fallbackShare(shareText + '\n' + shareLink);
                 }
             } else {
-                fallbackShare(text);
+                fallbackShare(shareText + '\n' + shareLink);
             }
         }
 
@@ -1277,7 +1287,7 @@
                 const btn = document.querySelector('.btn-primary');
                 const original = btn.textContent;
                 btn.textContent = 'Скопировано!';
-                setTimeout(() => btn.textContent = original, 2000);
+                setTimeout(() => btn.textContent = 'Поделиться', 2000);
             }).catch(() => {
                 alert('Не удалось скопировать. Сделайте скриншот результата!');
             });
