@@ -2,313 +2,132 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Голодные игры · Викторина</title>
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            background: #f5f5f7;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
         }
         
         body {
-            background: #f8f9fa;
-            color: #212529;
-            line-height: 1.6;
-            padding: 16px;
-            min-height: 100vh;
             display: flex;
             justify-content: center;
-            align-items: flex-start;
+            align-items: center;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
         }
         
         .container {
-            width: 100%;
-            max-width: 700px;
+            width: 95%;
+            max-width: 680px;
+            height: 95vh;
+            max-height: 800px;
             background: white;
-            border-radius: 16px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.08);
             overflow: hidden;
             position: relative;
+            display: flex;
+            flex-direction: column;
         }
         
         .header {
-            padding: 24px;
+            padding: 20px 24px 16px;
             text-align: center;
-            border-bottom: 1px solid #e9ecef;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            flex-shrink: 0;
         }
         
         .logo {
-            font-size: 1.2rem;
+            font-size: 1rem;
             font-weight: 700;
             color: #e84c3d;
-            letter-spacing: 1px;
+            letter-spacing: 1.5px;
             margin-bottom: 8px;
+            text-transform: uppercase;
         }
         
         .title {
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin-bottom: 8px;
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #1d1d1f 0%, #434344 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
         }
         
         .subtitle {
-            color: #6c757d;
-            font-size: 0.95rem;
+            color: #86868b;
+            font-size: 0.85rem;
+            font-weight: 500;
+            line-height: 1.3;
         }
         
         .screen {
             display: none;
-            padding: 24px;
+            flex: 1;
+            padding: 20px;
+            animation: fadeIn 0.4s ease;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+        
+        .screen::-webkit-scrollbar {
+            display: none;
         }
         
         .screen.active {
-            display: block;
-        }
-        
-        .mode-grid {
-            display: grid;
-            gap: 16px;
-            margin-top: 24px;
-        }
-        
-        .mode-btn {
-            padding: 20px;
-            background: #f8f9fa;
-            border: 2px solid #e9ecef;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-            text-align: left;
-        }
-        
-        .mode-btn:hover {
-            border-color: #e84c3d;
-            background: #fff5f5;
-        }
-        
-        .mode-btn h3 {
-            font-size: 1.1rem;
-            margin-bottom: 8px;
-            color: #212529;
-            font-weight: 600;
-        }
-        
-        .mode-btn p {
-            color: #6c757d;
-            font-size: 0.95rem;
-            line-height: 1.5;
-        }
-        
-        .progress-container {
-            margin-bottom: 24px;
-        }
-        
-        .progress-info {
             display: flex;
-            justify-content: space-between;
-            margin-bottom: 8px;
-            font-size: 0.9rem;
-            color: #6c757d;
-            font-weight: 500;
+            flex-direction: column;
         }
         
-        .progress-bar {
-            height: 6px;
-            background: #e9ecef;
-            border-radius: 3px;
-            overflow: hidden;
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
         }
         
-        .progress-fill {
-            height: 100%;
-            background: #e84c3d;
-            width: 0%;
-            transition: width 0.3s ease;
-        }
-        
-        .question {
-            font-size: 1.25rem;
-            font-weight: 600;
-            margin-bottom: 24px;
-            line-height: 1.5;
-            color: #212529;
-        }
-        
-        .question-description {
-            color: #6c757d;
-            font-size: 0.95rem;
-            margin-bottom: 20px;
-            line-height: 1.5;
-            padding: 12px;
-            background: #f8f9fa;
-            border-radius: 8px;
-            border-left: 3px solid #e84c3d;
-        }
-        
-        .options {
-            display: grid;
-            gap: 12px;
-        }
-        
-        .option {
-            padding: 16px;
-            background: #f8f9fa;
-            border: 2px solid #e9ecef;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-size: 1rem;
-            line-height: 1.4;
-        }
-        
-        .option:hover:not(.disabled) {
-            border-color: #adb5bd;
-            background: #f1f3f5;
-        }
-        
-        .option.correct {
-            border-color: #28a745;
-            background: #d4edda;
-            color: #155724;
-        }
-        
-        .option.wrong {
-            border-color: #dc3545;
-            background: #f8d7da;
-            color: #721c24;
-        }
-        
-        .option.disabled {
-            cursor: default;
-            opacity: 0.7;
-        }
-        
-        .result-card {
+        /* Splash Screen - Centered */
+        #splashScreen {
+            justify-content: center;
+            align-items: center;
             text-align: center;
-            padding: 20px 0;
+            padding: 0;
         }
         
-        .result-title {
-            font-size: 1.8rem;
-            font-weight: 700;
-            margin-bottom: 16px;
-            color: #212529;
-        }
-        
-        .result-desc {
-            color: #6c757d;
-            margin-bottom: 24px;
-            font-size: 1.05rem;
-            line-height: 1.6;
-            padding: 0 10px;
-        }
-        
-        .btn-group {
+        .splash-content {
             display: flex;
-            gap: 12px;
-            justify-content: center;
-            margin-top: 20px;
-            flex-wrap: wrap;
-        }
-        
-        .btn {
-            padding: 14px 28px;
-            border: none;
-            border-radius: 10px;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            min-width: 140px;
-        }
-        
-        .btn-primary {
-            background: #e84c3d;
-            color: white;
-        }
-        
-        .btn-primary:hover {
-            background: #d43d2f;
-            transform: translateY(-2px);
-        }
-        
-        .btn-secondary {
-            background: #e9ecef;
-            color: #495057;
-        }
-        
-        .btn-secondary:hover {
-            background: #dee2e6;
-        }
-        
-        .btn-ad {
-            background: #28a745;
-            color: white;
-            display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-        }
-        
-        .btn-ad:hover {
-            background: #218838;
-        }
-        
-        .sound-toggle {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: white;
-            border: 1px solid #e9ecef;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 1.2rem;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-            z-index: 10;
-        }
-        
-        .ad-banner {
+            height: 100%;
             width: 100%;
-            height: 90px;
-            background: #f1f3f5;
-            border: 1px dashed #ced4da;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #6c757d;
-            font-size: 0.9rem;
-            margin: 20px 0;
-            overflow: hidden;
-        }
-        
-        .retry-info {
-            background: #fff3cd;
-            border: 1px solid #ffeaa7;
-            border-radius: 8px;
-            padding: 16px;
-            margin: 20px 0;
-            color: #856404;
-            font-size: 0.95rem;
-            line-height: 1.5;
+            padding: 20px;
         }
         
         .loading-spinner {
             width: 40px;
             height: 40px;
-            border: 3px solid #f3f3f3;
+            border: 3px solid #f0f0f0;
             border-top: 3px solid #e84c3d;
             border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin: 20px auto;
+            animation: spin 0.8s linear infinite;
+            margin: 24px 0;
         }
         
         @keyframes spin {
@@ -316,30 +135,412 @@
             100% { transform: rotate(360deg); }
         }
         
-        @media (max-width: 600px) {
-            body { padding: 8px; }
-            .screen { padding: 16px; }
-            .question { font-size: 1.15rem; }
-            .btn-group { flex-direction: column; }
-            .btn { width: 100%; min-width: auto; }
-            .header { padding: 16px; }
-            .title { font-size: 1.3rem; }
+        /* Menu Screen */
+        .mode-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 16px;
+            flex: 1;
+            justify-content: center;
+        }
+        
+        .mode-btn {
+            padding: 16px;
+            background: #fafafa;
+            border: 1.5px solid #eaeaea;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        
+        .mode-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: #e84c3d;
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+        
+        .mode-btn:hover {
+            border-color: #ffd6d2;
+            background: #fffafa;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(232, 76, 61, 0.1);
+        }
+        
+        .mode-btn:hover::before {
+            transform: scaleY(1);
+        }
+        
+        .mode-btn h3 {
+            font-size: 1.05rem;
+            margin-bottom: 6px;
+            color: #1d1d1f;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            line-height: 1.2;
+        }
+        
+        .mode-btn p {
+            color: #6e6e73;
+            font-size: 0.82rem;
+            line-height: 1.4;
+            font-weight: 450;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        /* Quiz Screen */
+        .quiz-content {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .progress-container {
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+        
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            color: #86868b;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        
+        .progress-bar {
+            height: 5px;
+            background: #f0f0f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e84c3d 0%, #ff6b5b 100%);
+            width: 0%;
+            transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-radius: 3px;
+        }
+        
+        .question {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            line-height: 1.35;
+            color: #1d1d1f;
+            letter-spacing: -0.015em;
+            flex-shrink: 0;
+        }
+        
+        .question-description {
+            color: #6e6e73;
+            font-size: 0.83rem;
+            margin-bottom: 16px;
+            line-height: 1.4;
+            padding: 10px 12px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 3px solid #e84c3d;
+            font-weight: 450;
+            flex-shrink: 0;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            justify-content: center;
+        }
+        
+        .option {
+            padding: 14px 16px;
+            background: #fafafa;
+            border: 1.5px solid #eaeaea;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            font-size: 0.92rem;
+            line-height: 1.35;
+            font-weight: 500;
+            color: #1d1d1f;
+            flex-shrink: 0;
+        }
+        
+        .option:hover:not(.disabled) {
+            border-color: #d0d0d0;
+            background: #f5f5f5;
+            transform: translateX(3px);
+        }
+        
+        .option.correct {
+            border-color: #34c759;
+            background: #f0fdf4;
+            color: #166534;
+            font-weight: 600;
+        }
+        
+        .option.wrong {
+            border-color: #ff3b30;
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+        
+        .option.disabled {
+            cursor: default;
+            opacity: 0.85;
+        }
+        
+        /* Result Screen */
+        .result-content {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 10px;
+        }
+        
+        .result-title {
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            color: #1d1d1f;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+        }
+        
+        .result-desc {
+            color: #6e6e73;
+            margin-bottom: 20px;
+            font-size: 0.92rem;
+            line-height: 1.5;
+            font-weight: 450;
+            max-height: 120px;
+            overflow-y: auto;
+            scrollbar-width: none;
+            padding: 0 5px;
+        }
+        
+        .result-desc::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .retry-info {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border: 1.5px solid #fde68a;
+            border-radius: 14px;
+            padding: 12px;
+            margin: 12px 0;
+            color: #92400e;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            font-weight: 500;
+            width: 100%;
+            max-width: 400px;
+            flex-shrink: 0;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 12px;
+            flex-wrap: wrap;
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 650;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            min-width: 120px;
+            letter-spacing: 0.2px;
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #e84c3d 0%, #d43d2f 100%);
+            color: white;
+            box-shadow: 0 3px 8px rgba(232, 76, 61, 0.25);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(232, 76, 61, 0.35);
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #424245;
+        }
+        
+        .btn-secondary:hover {
+            background: #e5e5ea;
+            transform: translateY(-1px);
+        }
+        
+        .btn-ad {
+            background: linear-gradient(135deg, #34c759 0%, #28a745 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 3px 8px rgba(52, 199, 89, 0.25);
+            font-size: 0.85rem;
+        }
+        
+        .btn-ad:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(52, 199, 89, 0.35);
+        }
+        
+        .sound-toggle {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: white;
+            border: 1.5px solid #eaeaea;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.1rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            z-index: 10;
+            transition: all 0.2s ease;
+        }
+        
+        .sound-toggle:hover {
+            transform: scale(1.08);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 480px) {
+            .container {
+                width: 100%;
+                height: 100vh;
+                max-height: none;
+                border-radius: 0;
+            }
+            
+            .header {
+                padding: 16px 16px 12px;
+            }
+            
+            .title {
+                font-size: 1.25rem;
+            }
+            
+            .subtitle {
+                font-size: 0.8rem;
+            }
+            
+            .screen {
+                padding: 16px;
+            }
+            
+            .mode-btn {
+                padding: 14px;
+            }
+            
+            .mode-btn h3 {
+                font-size: 1rem;
+            }
+            
+            .mode-btn p {
+                font-size: 0.8rem;
+                -webkit-line-clamp: 2;
+            }
+            
+            .question {
+                font-size: 1.05rem;
+            }
+            
+            .question-description {
+                font-size: 0.8rem;
+                padding: 8px 10px;
+                -webkit-line-clamp: 2;
+            }
+            
+            .option {
+                padding: 12px 14px;
+                font-size: 0.88rem;
+            }
+            
+            .result-title {
+                font-size: 1.4rem;
+            }
+            
+            .result-desc {
+                font-size: 0.88rem;
+                max-height: 100px;
+            }
+            
+            .btn {
+                padding: 11px 16px;
+                font-size: 0.85rem;
+                min-width: 100px;
+            }
+            
+            .sound-toggle {
+                top: 12px;
+                right: 12px;
+                width: 36px;
+                height: 36px;
+                font-size: 1rem;
+            }
+        }
+        
+        @media (min-height: 800px) and (min-width: 768px) {
+            .container {
+                height: 85vh;
+            }
         }
     </style>
 </head>
 <body>
-    <button class="sound-toggle" id="soundToggle" title="Включить/выключить звук">🔇</button>
+    <button class="sound-toggle" id="soundToggle" title="Звук">🔇</button>
     
     <div class="container">
-        <!-- Splash Screen -->
+        <!-- Splash Screen - Fully Centered -->
         <div id="splashScreen" class="screen active">
-            <div class="header">
+            <div class="splash-content">
                 <div class="logo">ShuMi</div>
                 <div class="title">Голодные игры</div>
                 <div class="subtitle">Проверь свои знания о Панеме</div>
-            </div>
-            <div style="text-align: center; padding: 40px 0;">
-                <p style="color: #6c757d; margin-bottom: 24px; font-size: 1.05rem;">Инициализация VK Mini Apps...</p>
                 <div class="loading-spinner"></div>
             </div>
         </div>
@@ -350,10 +551,6 @@
                 <div class="logo">ShuMi</div>
                 <div class="title">Голодные игры · Викторина</div>
                 <div class="subtitle">Выбери режим тестирования</div>
-            </div>
-            
-            <div class="ad-banner" id="menuAdBanner">
-                Загрузка рекламы...
             </div>
             
             <div class="mode-grid">
@@ -374,28 +571,26 @@
 
         <!-- Quiz Screen -->
         <div id="quizScreen" class="screen">
-            <div class="progress-container">
-                <div class="progress-info">
-                    <span id="modeLabel">Режим</span>
-                    <span id="questionCounter">1 / 20</span>
+            <div class="quiz-content">
+                <div class="progress-container">
+                    <div class="progress-info">
+                        <span id="modeLabel">Режим</span>
+                        <span id="questionCounter">1 / 20</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
                 </div>
-                <div class="progress-bar">
-                    <div class="progress-fill" id="progressFill"></div>
-                </div>
-            </div>
-            
-            <div class="question" id="questionText">Текст вопроса появится здесь</div>
-            <div class="question-description" id="questionDescription" style="display: none;"></div>
-            <div class="options" id="optionsContainer"></div>
-            
-            <div class="ad-banner" id="quizAdBanner" style="display: none;">
-                Рекламный баннер
+                
+                <div class="question" id="questionText">Текст вопроса появится здесь</div>
+                <div class="question-description" id="questionDescription" style="display: none;"></div>
+                <div class="options" id="optionsContainer"></div>
             </div>
         </div>
 
         <!-- Result Screen -->
         <div id="resultScreen" class="screen">
-            <div class="result-card">
+            <div class="result-content">
                 <div class="result-title" id="resultTitle">Результат</div>
                 <div class="result-desc" id="resultDesc">Описание результата</div>
                 
@@ -405,16 +600,12 @@
                 </div>
                 
                 <div class="btn-group">
-                    <button class="btn btn-primary" onclick="shareResult()">Поделиться результатом</button>
-                    <button class="btn btn-secondary" onclick="goToMenu()">Вернуться в меню</button>
+                    <button class="btn btn-primary" onclick="shareResult()">Поделиться</button>
+                    <button class="btn btn-secondary" onclick="goToMenu()">В меню</button>
                     <button class="btn btn-ad" id="retryBtn" style="display: none;" onclick="watchAdAndRetry()">
-                        <span>📺</span> Смотреть рекламу
+                        <span>📺</span> Реклама
                     </button>
                 </div>
-            </div>
-            
-            <div class="ad-banner" id="resultAdBanner">
-                Рекламный баннер
             </div>
         </div>
     </div>
@@ -422,7 +613,6 @@
     <script>
         // Инициализация VK Bridge
         let vkBridgeInitialized = false;
-        let adBlockId = null;
         let retryAvailable = false;
         
         // База вопросов с подробными описаниями
@@ -807,23 +997,21 @@
         // Инициализация
         document.addEventListener('DOMContentLoaded', async () => {
             try {
-                // Инициализация VK Bridge
                 await vkBridge.send('VKWebAppInit');
                 vkBridgeInitialized = true;
                 console.log('VK Bridge initialized');
                 
-                // Показ баннерной рекламы
+                // Показ баннерной рекламы (автоматически, без рамок)
                 showBannerAd();
                 
                 setTimeout(() => {
                     showScreen('menuScreen');
-                }, 1500);
+                }, 800);
             } catch (error) {
                 console.error('VK Bridge initialization failed:', error);
-                // Fallback для локального тестирования
                 setTimeout(() => {
                     showScreen('menuScreen');
-                }, 1500);
+                }, 800);
             }
             
             document.getElementById('soundToggle').addEventListener('click', toggleSound);
@@ -832,26 +1020,14 @@
         function showScreen(screenId) {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(screenId).classList.add('active');
-            
-            // Управление видимостью рекламных баннеров
-            const menuAd = document.getElementById('menuAdBanner');
-            const quizAd = document.getElementById('quizAdBanner');
-            const resultAd = document.getElementById('resultAdBanner');
-            
-            menuAd.style.display = screenId === 'menuScreen' ? 'flex' : 'none';
-            quizAd.style.display = screenId === 'quizScreen' ? 'flex' : 'none';
-            resultAd.style.display = screenId === 'resultScreen' ? 'flex' : 'none';
         }
 
         function showBannerAd() {
             if (!vkBridgeInitialized) return;
             
             try {
-                // Создаем рекламный блок
                 vkBridge.send('VKWebAppShowBannerAd', {
                     banner_location: 'bottom'
-                }).then(data => {
-                    console.log('Banner ad shown:', data);
                 }).catch(error => {
                     console.log('Banner ad not available:', error);
                 });
@@ -860,13 +1036,36 @@
             }
         }
 
+        function showInterstitialAd() {
+            return new Promise((resolve) => {
+                if (!vkBridgeInitialized) {
+                    resolve(false);
+                    return;
+                }
+                
+                try {
+                    vkBridge.send('VKWebAppShowFullscreenAd', {})
+                        .then(data => {
+                            resolve(data.result === true);
+                        })
+                        .catch(error => {
+                            console.error('Interstitial ad error:', error);
+                            resolve(false);
+                        });
+                } catch (error) {
+                    console.error('Ad request error:', error);
+                    resolve(false);
+                }
+            });
+        }
+
         function startQuiz(mode) {
             playSound('click');
             currentMode = mode;
             currentQuestion = 0;
             scores = {};
             hasUsedRetry = false;
-            retryAvailable = mode === 'knowledge'; // Вторая попытка только для режима знаний
+            retryAvailable = mode === 'knowledge';
             
             showScreen('quizScreen');
             renderQuestion();
@@ -877,7 +1076,6 @@
             const questions = QUESTIONS[currentMode];
             const q = questions[currentQuestion];
             
-            // Обновление UI
             document.getElementById('modeLabel').textContent = 
                 currentMode === 'knowledge' ? 'Знание Вселенной' :
                 currentMode === 'character' ? 'Какой ты персонаж?' : 'Твой Дистрикт';
@@ -885,7 +1083,6 @@
             document.getElementById('progressFill').style.width = `${(currentQuestion / 20) * 100}%`;
             document.getElementById('questionText').textContent = q.q;
             
-            // Показ описания вопроса
             const descEl = document.getElementById('questionDescription');
             if (q.description) {
                 descEl.textContent = q.description;
@@ -894,7 +1091,6 @@
                 descEl.style.display = 'none';
             }
             
-            // Рендер вариантов
             const container = document.getElementById('optionsContainer');
             container.innerHTML = '';
             q.options.forEach((option, index) => {
@@ -906,7 +1102,7 @@
             });
         }
 
-        function handleAnswer(selectedIndex, element) {
+        async function handleAnswer(selectedIndex, element) {
             if (!isAnswering) return;
             isAnswering = false;
             
@@ -925,7 +1121,6 @@
                     options[q.correct].classList.add('correct');
                 }
             } else {
-                // Для personality/district тестов
                 const value = currentMode === 'character' ? q.type[selectedIndex] : q.district[selectedIndex];
                 scores[value] = (scores[value] || 0) + 1;
                 element.style.borderColor = '#e84c3d';
@@ -933,17 +1128,21 @@
                 playSound('click');
             }
             
-            // Блокировка всех вариантов
             options.forEach(opt => opt.classList.add('disabled'));
             
-            setTimeout(() => {
+            // Уменьшенная задержка - 600ms
+            setTimeout(async () => {
                 currentQuestion++;
                 if (currentQuestion < 20) {
                     renderQuestion();
                 } else {
+                    // Показ рекламы перед результатом для режима знаний
+                    if (currentMode === 'knowledge') {
+                        await showInterstitialAd();
+                    }
                     showResults();
                 }
-            }, 1500);
+            }, 600);
         }
 
         function showResults() {
@@ -1017,7 +1216,6 @@
             document.getElementById('resultTitle').textContent = title;
             document.getElementById('resultDesc').textContent = desc;
             
-            // Показ кнопки второй попытки для режима знаний
             const retryBtn = document.getElementById('retryBtn');
             const retryInfo = document.getElementById('retryInfo');
             if (currentMode === 'knowledge' && !hasUsedRetry) {
@@ -1031,7 +1229,7 @@
             playSound('finish');
         }
 
-        function watchAdAndRetry() {
+        async function watchAdAndRetry() {
             if (!vkBridgeInitialized) {
                 alert('VK Bridge не инициализирован. Вторая попытка недоступна в локальном режиме.');
                 return;
@@ -1040,24 +1238,16 @@
             playSound('click');
             
             try {
-                // Показ полноэкранной рекламы
-                vkBridge.send('VKWebAppShowFullscreenAd', {})
-                    .then(data => {
-                        if (data.result) {
-                            // Реклама показана успешно — даём вторую попытку
-                            hasUsedRetry = true;
-                            startQuiz('knowledge');
-                        } else {
-                            alert('Реклама не была показана полностью. Попробуйте ещё раз.');
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Ad error:', error);
-                        alert('Не удалось показать рекламу. Вторая попытка временно недоступна.');
-                    });
+                const adShown = await showInterstitialAd();
+                if (adShown) {
+                    hasUsedRetry = true;
+                    startQuiz('knowledge');
+                } else {
+                    alert('Реклама не была показана полностью. Попробуйте ещё раз.');
+                }
             } catch (error) {
-                console.error('Ad request error:', error);
-                alert('Ошибка при запросе рекламы.');
+                console.error('Ad error:', error);
+                alert('Не удалось показать рекламу. Вторая попытка временно недоступна.');
             }
         }
 
@@ -1070,8 +1260,6 @@
                     vkBridge.send('VKWebAppShare', {
                         link: window.location.href,
                         description: text
-                    }).then(data => {
-                        console.log('Shared successfully:', data);
                     }).catch(error => {
                         console.log('Share cancelled or failed:', error);
                         fallbackShare(text);
@@ -1088,7 +1276,7 @@
             navigator.clipboard.writeText(text).then(() => {
                 const btn = document.querySelector('.btn-primary');
                 const original = btn.textContent;
-                btn.textContent = 'Скопировано в буфер!';
+                btn.textContent = 'Скопировано!';
                 setTimeout(() => btn.textContent = original, 2000);
             }).catch(() => {
                 alert('Не удалось скопировать. Сделайте скриншот результата!');
@@ -1100,7 +1288,6 @@
             showScreen('menuScreen');
         }
 
-        // Аудио система
         function initAudio() {
             if (!audioContext) {
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -1129,37 +1316,37 @@
             switch(type) {
                 case 'click':
                     oscillator.frequency.setValueAtTime(800, now);
-                    oscillator.frequency.exponentialRampToValueAtTime(400, now + 0.1);
-                    gainNode.gain.setValueAtTime(0.1, now);
-                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    oscillator.frequency.exponentialRampToValueAtTime(400, now + 0.08);
+                    gainNode.gain.setValueAtTime(0.08, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
                     oscillator.start(now);
-                    oscillator.stop(now + 0.1);
+                    oscillator.stop(now + 0.08);
                     break;
                 case 'correct':
                     oscillator.frequency.setValueAtTime(523.25, now);
-                    gainNode.gain.setValueAtTime(0.1, now);
-                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    gainNode.gain.setValueAtTime(0.08, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
                     oscillator.start(now);
-                    oscillator.stop(now + 0.3);
+                    oscillator.stop(now + 0.25);
                     setTimeout(() => {
                         const osc2 = audioContext.createOscillator();
                         const gain2 = audioContext.createGain();
                         osc2.connect(gain2);
                         gain2.connect(audioContext.destination);
                         osc2.frequency.setValueAtTime(659.25, audioContext.currentTime);
-                        gain2.gain.setValueAtTime(0.1, audioContext.currentTime);
-                        gain2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                        gain2.gain.setValueAtTime(0.08, audioContext.currentTime);
+                        gain2.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.25);
                         osc2.start(audioContext.currentTime);
-                        osc2.stop(audioContext.currentTime + 0.3);
-                    }, 100);
+                        osc2.stop(audioContext.currentTime + 0.25);
+                    }, 80);
                     break;
                 case 'wrong':
                     oscillator.frequency.setValueAtTime(200, now);
-                    oscillator.frequency.linearRampToValueAtTime(150, now + 0.3);
-                    gainNode.gain.setValueAtTime(0.1, now);
-                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    oscillator.frequency.linearRampToValueAtTime(150, now + 0.25);
+                    gainNode.gain.setValueAtTime(0.08, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
                     oscillator.start(now);
-                    oscillator.stop(now + 0.3);
+                    oscillator.stop(now + 0.25);
                     break;
                 case 'finish':
                     [523.25, 659.25, 783.99].forEach((freq, i) => {
@@ -1169,11 +1356,11 @@
                             osc.connect(gain);
                             gain.connect(audioContext.destination);
                             osc.frequency.value = freq;
-                            gain.gain.setValueAtTime(0.1, audioContext.currentTime);
-                            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+                            gain.gain.setValueAtTime(0.08, audioContext.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.35);
                             osc.start(audioContext.currentTime);
-                            osc.stop(audioContext.currentTime + 0.4);
-                        }, i * 150);
+                            osc.stop(audioContext.currentTime + 0.35);
+                        }, i * 120);
                     });
                     break;
             }
